@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, startTransition, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, startTransition, Suspense, lazy } from 'react';
 import { flushSync } from 'react-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import WelcomeScreen from './components/WelcomeScreen';
@@ -14,6 +14,8 @@ import ReactiveAmbientGlow from './components/ReactiveAmbientGlow';
 import { SkillModalProvider } from './context/SkillModalContext';
 import { SmoothScrollProvider } from './context/SmoothScrollContext';
 import ToxicScreenTransition from './components/sideprofile/ToxicScreenTransition';
+import SectionCurtainTransition from './components/SectionCurtainTransition';
+import { setInViewCurtainHold } from './hooks/useInView';
 
 const loadAbout = () => import('./sections/About');
 const loadSevenMemberSlitTransition = () => import('./components/transitions/SevenMemberSlitTransition');
@@ -76,33 +78,147 @@ export default function App() {
   // If directly accessing /sideprofile, skip opening welcome screen
   const [showWelcome, setShowWelcome] = useState(() => !isInitialSideProfile);
   const [welcomeExiting, setWelcomeExiting] = useState(false);
+  const [belowFoldReady, setBelowFoldReady] = useState(false);
+  const [heavyWarmReady, setHeavyWarmReady] = useState(false);
+  const completeWarmTimerRef = useRef(null);
 
   // Mode animasi exit BABYMONSTER yang aktif: 'sheesh' (Diagonal Laser Claw Slash & Split Wipe)
   const exitMode = 'sheesh';
 
   const [activeSection, setActiveSection] = useState('');
+  const [sectionCurtain, setSectionCurtain] = useState(null);
+  const isSectionCurtainActiveRef = useRef(false);
+
+  const handleSectionNavigate = useCallback((target) => {
+    if (isSectionCurtainActiveRef.current || transitionActive || showWelcome) return;
+
+    // Smart skip: if already aligned close to destination, gently scroll without curtain
+    if (target.id === 'hero') {
+      if (window.scrollY < 90) {
+        if (window.__lenis) {
+          window.__lenis.scrollTo(0, { duration: 0.6 });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+    } else {
+      const el = document.getElementById(target.id);
+      if (el) {
+        const targetTop = el.getBoundingClientRect().top + window.scrollY + (target.offset ?? 0);
+        if (Math.abs(window.scrollY - targetTop) < 90) {
+          if (window.__lenis) {
+            window.__lenis.scrollTo(`#${target.id}`, { offset: target.offset, duration: 0.6 });
+          } else {
+            window.scrollTo({ top: targetTop, behavior: 'smooth' });
+          }
+          return;
+        }
+      }
+    }
+
+    isSectionCurtainActiveRef.current = true;
+    setSectionCurtain({
+      ...target,
+      key: Date.now(),
+    });
+  }, [transitionActive, showWelcome]);
+
+  const handleSectionCurtainMidpoint = useCallback((target) => {
+    if (!target) return;
+
+    // Hold scroll-triggered section entrances behind the closed curtain until it lifts
+    setInViewCurtainHold(true);
+
+    // Ensure all ScrollTrigger pin spacers and trigger bounds are up-to-date before jumping
+    ScrollTrigger.refresh();
+
+    if (target.id === 'hero') {
+      if (window.__lenis) {
+        window.__lenis.scrollTo(0, { immediate: true, force: true });
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+
+      const heroST = ScrollTrigger.getById('hero');
+      if (heroST && heroST.animation) {
+        heroST.animation.progress(0);
+      }
+      setPortalEntranceTrigger({ phase: 'prime', timestamp: Date.now() });
+      setActiveSection('');
+    } else {
+      if (window.__lenis) {
+        window.__lenis.scrollTo(`#${target.id}`, {
+          offset: target.offset ?? 0,
+          immediate: true,
+          force: true,
+        });
+      } else {
+        const el = document.getElementById(target.id);
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY + (target.offset ?? 0);
+          window.scrollTo({ top, left: 0, behavior: 'instant' });
+        }
+      }
+      setActiveSection(target.id);
+    }
+
+    ScrollTrigger.update();
+  }, []);
+
+  const handleSectionCurtainOpenStart = useCallback((target) => {
+    setInViewCurtainHold(false);
+    if (target?.id === 'hero') {
+      setPortalEntranceTrigger({ phase: 'play', timestamp: Date.now() });
+    }
+  }, []);
+
+  const handleSectionCurtainComplete = useCallback(() => {
+    setInViewCurtainHold(false);
+    isSectionCurtainActiveRef.current = false;
+    setSectionCurtain(null);
+    requestAnimationFrame(() => {
+      if (window.__lenis) {
+        window.__lenis.resize();
+      }
+      ScrollTrigger.update();
+    });
+  }, []);
 
   const handleStartExit = useCallback(() => {
     setWelcomeExiting(true);
   }, []);
 
   const handleComplete = useCallback(() => {
-    startTransition(() => {
-      setShowWelcome(false);
-    });
+    setBelowFoldReady(true);
+    setShowWelcome(false);
     if (window.__lenis) {
       window.__lenis.resize();
       window.__lenis.start();
     }
-    // Refresh ScrollTriggers after below-the-fold sections mount in transition
-    setTimeout(() => {
+    if (completeWarmTimerRef.current) {
+      window.clearTimeout(completeWarmTimerRef.current);
+    }
+    // Defer heavy ScrollTrigger refresh & Three.js badge warm-up until Hero entrance finishes (~850ms)
+    completeWarmTimerRef.current = window.setTimeout(() => {
       ScrollTrigger.refresh();
-    }, 180);
+      setHeavyWarmReady(true);
+    }, 850);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (completeWarmTimerRef.current) {
+        window.clearTimeout(completeWarmTimerRef.current);
+      }
+    };
   }, []);
 
   // Helper: Reliable return to Main Portfolio
   // Resets scroll, primes Hero, resets ScrollTrigger scrub progress, and displays Welcome Screen
   const returnToMainPortfolio = useCallback(() => {
+    setInViewCurtainHold(false);
     setTransitionActive(false);
     setPendingRoute(null);
 
@@ -274,26 +390,40 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [currentRoute]);
 
-  // Prefetch below-the-fold chunks quietly after WelcomeScreen starts playing
+  // Prefetch and pre-mount below-the-fold sections behind WelcomeScreen
+  // so document height and ScrollTrigger pin spacers settle before WelcomeScreen exits.
   useEffect(() => {
-    if (isInitialSideProfile) return;
+    if (currentRoute !== '/' || belowFoldReady) return;
+
+    let cancelled = false;
     const timer = window.setTimeout(() => {
-      loadAbout();
-      loadSevenMemberSlitTransition();
-      loadExperience();
-      loadBatterUpStageTransition();
-      loadSkills();
-      loadMonolithSplitTransition();
-      loadEducation();
-      loadEncoreDiagonalShutterTransition();
-      loadContact();
-      loadFooter();
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [isInitialSideProfile]);
+      Promise.all([
+        loadAbout(),
+        loadSevenMemberSlitTransition(),
+        loadExperience(),
+        loadBatterUpStageTransition(),
+        loadSkills(),
+        loadMonolithSplitTransition(),
+        loadEducation(),
+        loadEncoreDiagonalShutterTransition(),
+        loadContact(),
+        loadFooter(),
+      ]).then(() => {
+        if (cancelled) return;
+        startTransition(() => {
+          setBelowFoldReady(true);
+        });
+      });
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [currentRoute, belowFoldReady]);
 
   const isSideProfile = currentRoute === '/sideprofile';
-  const showBelowFoldSections = !showWelcome;
+  const showBelowFoldSections = belowFoldReady || !showWelcome;
 
   // Synchronize route class on document.documentElement for route-specific palette styling (Scrollbars, accents)
   useEffect(() => {
@@ -307,8 +437,16 @@ export default function App() {
   }, [isSideProfile]);
 
   return (
-    <SmoothScrollProvider isLocked={showWelcome || transitionActive}>
+    <SmoothScrollProvider isLocked={showWelcome || transitionActive || Boolean(sectionCurtain)}>
       <SkillModalProvider>
+        {/* Double-Layer Stage Sweep Curtain for Navbar Section Navigation */}
+        <SectionCurtainTransition
+          transitionRequest={sectionCurtain}
+          onMidpoint={handleSectionCurtainMidpoint}
+          onOpenStart={handleSectionCurtainOpenStart}
+          onComplete={handleSectionCurtainComplete}
+        />
+
         {/* Toxic Screen Transition Curtain */}
           <ToxicScreenTransition
             isActive={transitionActive}
@@ -334,7 +472,7 @@ export default function App() {
             )}
 
             {/* Sticky Header Navigation */}
-            <Navbar activeSection={activeSection} />
+            <Navbar activeSection={activeSection} onSectionNavigate={handleSectionNavigate} />
 
             {/* Atmospheric BABYMONSTER Ambient Background Canvas (paused while WelcomeScreen covers viewport) */}
             <BaemonBackground paused={showWelcome || isSideProfile} />
@@ -353,10 +491,11 @@ export default function App() {
                 welcomeActive={showWelcome && !welcomeExiting}
                 scrollReady={!showWelcome}
                 portalEntranceTrigger={portalEntranceTrigger}
+                onSectionNavigate={handleSectionNavigate}
               />
               {showBelowFoldSections && (
                 <Suspense fallback={null}>
-                  <About />
+                  <About readyToWarm={heavyWarmReady} />
                   <SevenMemberSlitTransition />
                   <Experience />
                   <BatterUpStageTransition />
