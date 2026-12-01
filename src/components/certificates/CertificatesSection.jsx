@@ -7,7 +7,6 @@ import {
   Maximize2,
   FileCheck,
   GraduationCap,
-  Download,
   X
 } from 'lucide-react';
 import { portfolioData } from '../../data/portfolioData';
@@ -103,7 +102,9 @@ function StackingCertificateCard({
                     alt={`${cert.title} preview`}
                     loading={index === 0 ? 'eager' : 'lazy'}
                     decoding="async"
-                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/preview:scale-105 cursor-pointer"
+                    draggable={false}
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/preview:scale-105 cursor-pointer select-none"
                     onClick={() => onOpenPreview(cert)}
                   />
                   <button
@@ -401,7 +402,9 @@ export default function CertificatesSection() {
                   <img
                     src={optimizeCloudinaryUrl(previewCert.image)}
                     alt={previewCert.title}
-                    className="max-h-[65vh] w-auto object-contain rounded-lg border border-[#26262B] shadow-lg"
+                    draggable={false}
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="max-h-[65vh] w-auto object-contain rounded-lg border border-[#26262B] shadow-lg select-none"
                   />
                 ) : (
                   <div className="p-12 text-center text-[#71717A] font-mono text-sm">
@@ -418,18 +421,6 @@ export default function CertificatesSection() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {previewCert.image && (
-                    <a
-                      href={previewCert.image}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white border border-white/10 hover:border-white/20 transition-colors"
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#E11D2E]" />
-                      <span>Original</span>
-                    </a>
-                  )}
-
                   {previewCert.credentialUrl && (
                     <a
                       href={previewCert.credentialUrl}
