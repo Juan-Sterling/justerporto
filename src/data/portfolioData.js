@@ -341,7 +341,7 @@ export const portfolioData = {
       credentialUrl: "https://www.credly.com/badges/b026cf57-f4c6-41cb-b54c-162e10c30873/print",
       description: "Completion of the AWS Academy Cloud Foundations course like AWS Architecture, AWS Cloud, AWS Core Services, AWS Pricing, AWS Support",
       skills: ["AWS"],
-      image: "",
+      image: "https://cdn.justermp.my.id/justerporto/1708353481699.jpg",
       verified: true,
     },
     {
@@ -354,7 +354,7 @@ export const portfolioData = {
       credentialUrl: "https://www.dicoding.com/certificates/4EXG5Y20DXRL",
       description: "Fundamentals of python programming including syntax, basic data structures, control flow, functions, object-oriented programming concepts, and application development basics.",
       skills: ["Python"],
-      image: "",
+      image: "https://cdn.justermp.my.id/justerporto/1708353663693.jpg",
       verified: true,
     },
     {
@@ -367,7 +367,7 @@ export const portfolioData = {
       credentialUrl: "",
       description: "Successfully completed an industrial internship equivalent to 20 academic credits (SKS) through the MBKM program at i2c Studio. During the internship, I was involved in several projects and gained hands-on experience in software development. I also learned about cloud computing and Linux-based systems.",
       skills: ["PHP", "Laravel", "PostgreSQL", "HTML", "CSS", "Bootstrap", "JavaScript"],
-      image: "",
+      image: "https://cdn.justermp.my.id/justerporto/1708354208541.jpg",
       verified: true,
     },
     {
@@ -380,7 +380,7 @@ export const portfolioData = {
       credentialUrl: "",
       description: "Successfully completed a 1-day seminar focused on the fundamentals of UI/UX design and Figma prototyping, gaining foundational knowledge and practical skills in user interface design and interactive prototyping.",
       skills: ["Figma"],
-      image: "",
+      image: "https://cdn.justermp.my.id/justerporto/1708355162369.jpg",
       verified: true,
     },
     {
@@ -393,7 +393,7 @@ export const portfolioData = {
       credentialUrl: "",
       description: "Reached the finals of an Android app competition with Pet Central, a veterinary-focused telemedicine application. Contributed ideas and feedback to the project and represented the team as the speaker and presenter during the competition.",
       skills: ["Flutter", "Firebase", "Figma"],
-      image: "",
+      image: "https://cdn.justermp.my.id/justerporto/1708354381652.jpg",
       verified: true,
     },
   ],

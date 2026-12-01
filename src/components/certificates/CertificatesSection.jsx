@@ -1,14 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, useScroll, useTransform, useReducedMotion } from 'motion/react';
 import {
   Award,
   ExternalLink,
   Maximize2,
   FileCheck,
-  ChevronRight,
   GraduationCap,
-  Calendar,
-  Sparkles,
   Download,
   X
 } from 'lucide-react';
@@ -17,23 +15,236 @@ import TechBadge from '../TechBadge';
 import { useInView } from '../../hooks/useInView';
 import { optimizeCloudinaryUrl } from '../../utils/cloudinary';
 
+function getIssuerIcon(category = '') {
+  if (category.toLowerCase().includes('academic') || category.toLowerCase().includes('dean')) {
+    return <GraduationCap className="w-4 h-4 text-[#E11D2E]" />;
+  }
+  return <Award className="w-4 h-4 text-[#E11D2E]" />;
+}
+
+function formatIndex(num) {
+  return String(num).padStart(2, '0');
+}
+
+function StackingCertificateCard({
+  cert,
+  index,
+  total,
+  progress,
+  range,
+  targetScale,
+  shouldReduceMotion,
+  onOpenPreview,
+}) {
+  const isLast = index === total - 1;
+  const scale = useTransform(progress, range, [1, shouldReduceMotion ? 1 : targetScale]);
+  const dimOpacity = useTransform(
+    progress,
+    range,
+    [0, shouldReduceMotion || isLast ? 0 : Math.min(0.65, (total - 1 - index) * 0.18)]
+  );
+
+  const hasImage = Boolean(cert.image && cert.image.trim() !== '');
+  const cardNumber = formatIndex(index + 1);
+  const totalLabel = formatIndex(total);
+
+  return (
+    <div
+      style={{
+        '--stack-index': index,
+        zIndex: index + 1,
+      }}
+      className="sticky top-[calc(76px+var(--stack-index)*12px)] sm:top-[calc(86px+var(--stack-index)*16px)] lg:top-[calc(92px+var(--stack-index)*22px)]"
+    >
+      <motion.article
+        style={{
+          scale,
+          transformOrigin: 'top center',
+        }}
+        className="relative rounded-2xl bg-white dark:bg-[#141416] border border-[#E4E4E7] dark:border-[#27272A] shadow-lg shadow-black/5 dark:shadow-black/45 overflow-hidden will-change-transform transition-colors duration-200 min-h-[460px] sm:min-h-[480px] lg:min-h-[380px] flex flex-col"
+      >
+        {/* Subtle top accent bar */}
+        <div className="h-[2px] w-full bg-gradient-to-r from-[#E11D2E] via-[#E11D2E]/40 to-transparent" />
+
+        {/* Compact Top Peek Strip: stays readable as cards stack */}
+        <div className="px-4 sm:px-7 py-2.5 sm:py-3 border-b border-[#E4E4E7] dark:border-[#242429] bg-[#FAFAFA] dark:bg-[#18181B] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-mono text-[11px] font-bold text-[#E11D2E] shrink-0">
+              {cardNumber} · {totalLabel}
+            </span>
+            <span className="text-[#D4D4D8] dark:text-[#3F3F46] text-xs shrink-0" aria-hidden="true">
+              |
+            </span>
+            <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-[#52525B] dark:text-[#D4D4D8] truncate">
+              {cert.category || 'Credential'}
+            </span>
+            <span className="hidden sm:inline text-[#A1A1AA] dark:text-[#52525B] text-xs shrink-0" aria-hidden="true">
+              ·
+            </span>
+            <span className="hidden sm:inline text-[11px] font-mono text-[#71717A] dark:text-[#A1A1AA] truncate">
+              {cert.title}
+            </span>
+          </div>
+
+          <span className="text-[11px] font-mono text-[#71717A] dark:text-[#A1A1AA] shrink-0">
+            {cert.issueDate}
+          </span>
+        </div>
+
+        {/* Option A: Horizontal Split Card on Desktop, Compact Vertical Stack on Mobile */}
+        <div className="p-4 sm:p-6 lg:p-7 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-7 items-stretch">
+          {/* Certificate Preview Column (Top on Mobile, Right on Desktop) */}
+          <div className="order-1 lg:order-2 lg:col-span-5 flex flex-col">
+            <div className="relative w-full h-40 sm:h-52 lg:h-full lg:min-h-[250px] rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-[#26262B] bg-[#F4F4F5] dark:bg-[#0D0D10] group/preview">
+              {hasImage ? (
+                <>
+                  <img
+                    src={optimizeCloudinaryUrl(cert.image)}
+                    alt={`${cert.title} preview`}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/preview:scale-105 cursor-pointer"
+                    onClick={() => onOpenPreview(cert)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onOpenPreview(cert)}
+                    className="absolute inset-0 bg-black/45 opacity-0 group-hover/preview:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-2 text-white text-xs font-mono cursor-pointer"
+                  >
+                    <Maximize2 className="w-4 h-4 text-[#E11D2E]" />
+                    <span>Inspect Fullscreen</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenPreview(cert)}
+                    aria-label={`Inspect ${cert.title} fullscreen`}
+                    className="lg:hidden absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/75 text-white text-[11px] font-mono border border-white/15 cursor-pointer"
+                  >
+                    <Maximize2 className="w-3 h-3 text-[#E11D2E]" />
+                    <span>Preview</span>
+                  </button>
+                </>
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center p-5 text-center select-none bg-gradient-to-br from-[#FAFAFA] via-[#F4F4F5] to-[#EAEAEA] dark:from-[#131316] dark:via-[#0F0F12] dark:to-[#0A0A0C]">
+                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#1E1E22] border border-[#E4E4E7] dark:border-[#33333A] flex items-center justify-center mb-2 shadow-xs">
+                    <FileCheck className="w-4 h-4 text-[#E11D2E]" />
+                  </div>
+                  <p className="text-xs font-mono text-[#52525B] dark:text-[#A1A1AA] max-w-[220px] leading-relaxed">
+                    Sorry, I haven&apos;t provided the image yet
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Certificate Details Column (Bottom on Mobile, Left on Desktop) */}
+          <div className="order-2 lg:order-1 lg:col-span-7 flex flex-col justify-between gap-4">
+            <div className="space-y-3 sm:space-y-4">
+              {/* Issuer & Category Icon */}
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-[#E11D2E]/10 border border-[#E11D2E]/25">
+                  {getIssuerIcon(cert.category)}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-medium text-[#52525B] dark:text-[#A1A1AA] truncate">
+                    Issued by <span className="text-[#09090B] dark:text-white font-semibold">{cert.issuer}</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Title */}
+              <h4 className="font-display text-lg sm:text-2xl font-bold text-[#09090B] dark:text-white tracking-tight leading-snug">
+                {cert.title}
+              </h4>
+
+              {/* Description */}
+              {cert.description && (
+                <div>
+                  <span className="hidden sm:block text-[11px] font-mono uppercase tracking-wider text-[#71717A] dark:text-[#888891] mb-1">
+                    Curriculum &amp; Scope
+                  </span>
+                  <p className="text-xs sm:text-sm text-[#3F3F46] dark:text-[#D4D4D8] leading-relaxed">
+                    {cert.description}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Competencies & Action Footer */}
+            <div className="pt-3 sm:pt-4 border-t border-[#E4E4E7] dark:border-[#242429] flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+              {cert.skills && cert.skills.length > 0 ? (
+                <div className="min-w-0">
+                  <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#71717A] dark:text-[#888891] block mb-1.5">
+                    Competencies
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {cert.skills.map((skill) => (
+                      <TechBadge key={skill} name={skill} size="sm" />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div />
+              )}
+
+              <div className="flex items-center justify-end gap-2 shrink-0">
+                {hasImage && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPreview(cert)}
+                    className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F4F4F5] dark:bg-[#1C1C20] hover:bg-[#E4E4E7] dark:hover:bg-[#25252B] text-[#09090B] dark:text-white border border-[#E4E4E7] dark:border-[#2D2D34] text-xs font-mono font-medium transition-colors cursor-pointer"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5 text-[#E11D2E]" />
+                    <span>View</span>
+                  </button>
+                )}
+
+                {cert.credentialUrl ? (
+                  <a
+                    href={cert.credentialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg bg-[#E11D2E] hover:bg-[#E11D2E]/90 text-white text-xs font-mono font-semibold transition-all shadow-xs group"
+                  >
+                    <span>Verify Credential</span>
+                    <ExternalLink className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4F4F5] dark:bg-[#1A1A1D] text-[#52525B] dark:text-[#A1A1AA] border border-[#E4E4E7] dark:border-[#2A2A2E] text-[11px] sm:text-xs font-mono font-medium">
+                    <Award className="w-3.5 h-3.5 text-[#E11D2E]" />
+                    <span>Official Institutional Honor</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Adaptive Dimming Overlay as Subsequent Cards Stack Above */}
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: dimOpacity }}
+          className="pointer-events-none absolute inset-0 bg-[#09090B]/[0.07] dark:bg-black/45"
+        />
+      </motion.article>
+    </div>
+  );
+}
+
 export default function CertificatesSection() {
   const certificates = portfolioData.certificates || [];
-  const [selectedId, setSelectedId] = useState(certificates[0]?.id || '');
-  const [mobileExpandedId, setMobileExpandedId] = useState(certificates[0]?.id || '');
   const [previewCert, setPreviewCert] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // In-view hooks with triggerOnce: false to re-trigger on both scroll up and scroll down
+  const stackContainerRef = useRef(null);
+  const shouldReduceMotion = useReducedMotion();
+
   const [headerRef, isHeaderInView] = useInView({ threshold: 0.12, triggerOnce: false });
-  const [listRef, isListInView] = useInView({ threshold: 0.05, triggerOnce: false });
-  const [spotlightRef, isSpotlightInView] = useInView({ threshold: 0.05, triggerOnce: false });
 
-  // Entry offset for smooth GPU-accelerated entrance
-  const getEntryOffset = (dist = 24) => `${dist}px`;
-
-  // Active certificate object for desktop spotlight
-  const activeCert = certificates.find((c) => c.id === selectedId) || certificates[0];
+  const { scrollYProgress } = useScroll({
+    target: stackContainerRef,
+    offset: ['start 92px', 'end 70%'],
+  });
 
   const handleOpenPreview = (cert) => {
     setPreviewCert(cert);
@@ -51,13 +262,6 @@ export default function CertificatesSection() {
     }, 200);
   };
 
-  const handleCardClick = (id) => {
-    setSelectedId(id);
-    // On mobile: toggle accordion
-    setMobileExpandedId((prev) => (prev === id ? null : id));
-  };
-
-  // Keyboard navigation & body scroll locking for lightbox
   useEffect(() => {
     if (!previewCert) return;
     const handleKeyDown = (e) => {
@@ -76,25 +280,17 @@ export default function CertificatesSection() {
     };
   }, [previewCert]);
 
-  // Helper to get category icon
-  const getIssuerIcon = (category = '') => {
-    if (category.toLowerCase().includes('academic') || category.toLowerCase().includes('dean')) {
-      return <GraduationCap className="w-4 h-4 text-[#E11D2E]" />;
-    }
-    return <Award className="w-4 h-4 text-[#E11D2E]" />;
-  };
-
   return (
     <div className="pt-10 sm:pt-14 border-t border-[#E4E4E7] dark:border-[#2A2A2A]/70">
-      {/* Section Header with Bidirectional Entrance Animation */}
+      {/* Section Header */}
       <div
         ref={headerRef}
-        className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8 will-change-transform"
+        className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-10 will-change-transform"
       >
         <div
           style={{
             opacity: isHeaderInView ? 1 : 0,
-            transform: isHeaderInView ? 'translateY(0)' : `translateY(${getEntryOffset(24)})`,
+            transform: isHeaderInView ? 'translateY(0)' : 'translateY(24px)',
             transition: 'opacity 600ms cubic-bezier(0.16, 1, 0.3, 1), transform 600ms cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
@@ -106,334 +302,49 @@ export default function CertificatesSection() {
             A collection of certificates and honors that I have earned throughout my journey.
           </p>
         </div>
+
+        <div
+          style={{
+            opacity: isHeaderInView ? 1 : 0,
+            transform: isHeaderInView ? 'translateY(0)' : 'translateY(16px)',
+            transition: 'opacity 600ms cubic-bezier(0.16, 1, 0.3, 1) 80ms, transform 600ms cubic-bezier(0.16, 1, 0.3, 1) 80ms',
+          }}
+          className="flex items-center gap-2 text-xs font-mono text-[#71717A] dark:text-[#A1A1AA]"
+        >
+          <span>{formatIndex(certificates.length)} CREDENTIALS</span>
+          <span aria-hidden="true">·</span>
+          <span className="text-[#E11D2E]">Scroll to stack</span>
+        </div>
       </div>
 
-      {/* Responsive Layout: Mobile Accordion, Desktop Split Master-Detail */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        {/* LEFT COLUMN: Master List (Desktop) & Accordion List (Mobile) */}
-        <div ref={listRef} className="lg:col-span-5 flex flex-col gap-3">
-          <div
-            style={{
-              opacity: isListInView ? 1 : 0,
-              transform: isListInView ? 'translateY(0)' : `translateY(${getEntryOffset(16)})`,
-              transition: 'opacity 500ms cubic-bezier(0.16, 1, 0.3, 1), transform 500ms cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-            className="flex items-center justify-between text-xs font-mono text-[#71717A] dark:text-[#A1A1AA] px-1 mb-1"
-          >
-            <span>INDEX ({certificates.length})</span>
-            <span className="text-[11px] text-[#E11D2E]">
-              <span className="lg:hidden">Tap to expand</span>
-              <span className="hidden lg:inline">Click to inspect</span>
-            </span>
-          </div>
-
+      {/* Scroll-Driven Stacking Cards Deck */}
+      {certificates.length > 0 && (
+        <div
+          ref={stackContainerRef}
+          className="relative flex flex-col gap-7 sm:gap-10 lg:gap-12 pb-8 sm:pb-12 lg:pb-16"
+        >
           {certificates.map((cert, index) => {
-            const isSelectedDesktop = cert.id === activeCert?.id;
-            const isExpandedMobile = cert.id === mobileExpandedId;
+            const total = certificates.length;
+            const step = total > 1 ? 1 / total : 1;
+            const start = index * step;
+            const targetScale = total > 1 ? 1 - (total - 1 - index) * 0.024 : 1;
 
             return (
-              <div
+              <StackingCertificateCard
                 key={cert.id}
-                style={{
-                  opacity: isListInView ? 1 : 0,
-                  transform: isListInView ? 'translateY(0) scale(1)' : `translateY(${getEntryOffset(26)}) scale(0.98)`,
-                  transition: 'opacity 550ms cubic-bezier(0.16, 1, 0.3, 1), transform 550ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms, border-color 200ms, box-shadow 200ms',
-                  transitionDelay: isListInView ? `${index * 60 + 50}ms` : '0ms',
-                }}
-                className={`rounded-xl border overflow-hidden will-change-transform ${isSelectedDesktop
-                    ? 'bg-white dark:bg-[#151518] border-[#E11D2E] shadow-md dark:shadow-black/50 ring-1 ring-[#E11D2E]/25'
-                    : 'bg-white/60 dark:bg-[#121214]/60 border-[#E4E4E7] dark:border-[#242426] hover:border-[#E11D2E]/40 hover:bg-white dark:hover:bg-[#161619]'
-                  }`}
-              >
-                {/* Header Button (Desktop Selector / Mobile Accordion Trigger) */}
-                <button
-                  type="button"
-                  onClick={() => handleCardClick(cert.id)}
-                  className="w-full text-left relative p-4 cursor-pointer group flex items-start justify-between gap-3"
-                  aria-expanded={isExpandedMobile}
-                >
-                  {/* Left Active Indicator Bar */}
-                  <div
-                    className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full transition-colors ${isSelectedDesktop ? 'bg-[#E11D2E]' : 'bg-transparent group-hover:bg-[#E11D2E]/30'
-                      }`}
-                  />
-
-                  <div className="flex items-start gap-3 min-w-0">
-                    {/* Index Category Icon */}
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-colors ${isSelectedDesktop
-                          ? 'bg-[#E11D2E]/15 border-[#E11D2E]/30 text-[#E11D2E]'
-                          : 'bg-[#F4F4F5] dark:bg-[#1A1A1D] border-[#E4E4E7] dark:border-[#2A2A2E] text-[#71717A] dark:text-[#A1A1AA] group-hover:text-[#E11D2E]'
-                        }`}
-                    >
-                      {getIssuerIcon(cert.category)}
-                    </div>
-
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-mono uppercase font-semibold text-[#E11D2E] tracking-wider truncate">
-                          {cert.category || 'Credential'}
-                        </span>
-                        <span className="text-[10px] font-mono text-[#71717A] dark:text-[#888891]">
-                          • {cert.issueDate}
-                        </span>
-                      </div>
-
-                      <h4
-                        className={`text-sm font-semibold tracking-tight transition-colors line-clamp-2 ${isSelectedDesktop
-                            ? 'text-[#09090B] dark:text-white'
-                            : 'text-[#3F3F46] dark:text-[#D4D4D8] group-hover:text-[#09090B] dark:group-hover:text-white'
-                          }`}
-                      >
-                        {cert.title}
-                      </h4>
-
-                      <p className="text-[11px] text-[#71717A] dark:text-[#A1A1AA] truncate mt-0.5">
-                        {cert.issuer}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Right Status & Expand Chevron */}
-                  <div className="flex items-center shrink-0 self-center">
-                    <ChevronRight
-                      className={`w-4 h-4 transition-transform duration-200 ${isSelectedDesktop
-                          ? 'text-[#E11D2E]'
-                          : 'text-[#A1A1AA] dark:text-[#52525B] group-hover:text-[#E11D2E]'
-                        } ${isExpandedMobile ? 'rotate-90 lg:rotate-0' : 'rotate-0'
-                        } ${isSelectedDesktop ? 'lg:translate-x-0.5' : ''
-                        }`}
-                    />
-                  </div>
-                </button>
-
-                {/* MOBILE INLINE ACCORDION BODY (Visible only on < lg screens when expanded) */}
-                <div
-                  className={`lg:hidden transition-all duration-300 ease-in-out px-4 pb-4 ${isExpandedMobile ? 'block opacity-100' : 'hidden opacity-0'
-                    }`}
-                >
-                  <div className="pt-3 border-t border-[#E4E4E7] dark:border-[#26262B]">
-
-                    {/* Certificate Preview Image Slot (Mobile) */}
-                    <div className="relative mb-3.5 w-full h-48 sm:h-56 rounded-lg overflow-hidden border border-[#E4E4E7] dark:border-[#26262B] bg-[#F4F4F5] dark:bg-[#0D0D10] group/preview">
-                      {cert.image && cert.image.trim() !== '' ? (
-                        <>
-                          <img
-                            src={optimizeCloudinaryUrl(cert.image)}
-                            alt={`${cert.title} preview`}
-                            className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/preview:scale-105 cursor-pointer"
-                            onClick={() => handleOpenPreview(cert)}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleOpenPreview(cert)}
-                            className="absolute inset-0 bg-black/40 opacity-0 group-hover/preview:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-2 text-white text-xs font-mono backdrop-blur-[2px] cursor-pointer"
-                          >
-                            <Maximize2 className="w-4 h-4 text-[#E11D2E]" />
-                            <span>View Fullscreen</span>
-                          </button>
-                        </>
-                      ) : (
-                        /* Clean Minimal Placeholder */
-                        <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center select-none bg-gradient-to-br from-[#FAFAFA] via-[#F4F4F5] to-[#EAEAEA] dark:from-[#131316] dark:via-[#0F0F12] dark:to-[#0A0A0C] relative">
-
-                          <div className="relative z-10 flex flex-col items-center justify-center py-1">
-                            <div className="w-9 h-9 rounded-lg bg-white dark:bg-[#1E1E22] border border-[#E4E4E7] dark:border-[#33333A] flex items-center justify-center text-[#71717A] dark:text-[#A1A1AA] mb-2 shadow-xs">
-                              <FileCheck className="w-4 h-4 text-[#E11D2E]" />
-                            </div>
-                            <p className="text-xs font-mono text-[#52525B] dark:text-[#A1A1AA] max-w-[200px] leading-relaxed text-center">
-                              Sorry, I haven't provided the image yet
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Scope & Description (Mobile) */}
-                    {cert.description && (
-                      <p className="text-xs text-[#3F3F46] dark:text-[#D4D4D8] leading-relaxed mb-3.5">
-                        {cert.description}
-                      </p>
-                    )}
-
-                    {/* Verified Competencies (Mobile) */}
-                    {cert.skills && cert.skills.length > 0 && (
-                      <div className="mb-3.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#71717A] dark:text-[#888891] block mb-1.5">
-                          Competencies
-                        </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {cert.skills.map((skill) => (
-                            <TechBadge key={skill} name={skill} size="sm" />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Mobile Action Footer */}
-                    <div className="pt-3 border-t border-[#E4E4E7] dark:border-[#222226] flex items-center justify-end">
-                      {cert.credentialUrl ? (
-                        <a
-                          href={cert.credentialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#E11D2E] hover:bg-[#E11D2E]/90 text-white text-xs font-mono font-semibold transition-all shadow-xs group"
-                        >
-                          <span>Verify Credential</span>
-                          <ExternalLink className="w-3 h-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                        </a>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F4F4F5] dark:bg-[#1A1A1D] text-[#71717A] dark:text-[#A1A1AA] border border-[#E4E4E7] dark:border-[#2A2A2E] text-[11px] font-mono font-medium">
-                          <Award className="w-3.5 h-3.5 text-[#E11D2E]" />
-                          <span>Official Institutional Honor</span>
-                        </span>
-                      )}
-                    </div>
-
-                  </div>
-                </div>
-
-              </div>
+                cert={cert}
+                index={index}
+                total={total}
+                progress={scrollYProgress}
+                range={[start, 1]}
+                targetScale={targetScale}
+                shouldReduceMotion={Boolean(shouldReduceMotion)}
+                onOpenPreview={handleOpenPreview}
+              />
             );
           })}
         </div>
-
-        {/* RIGHT COLUMN: Desktop Spotlight Detail Panel (Hidden on Mobile) */}
-        <div ref={spotlightRef} className="hidden lg:block lg:col-span-7">
-          {activeCert && (
-            <div
-              style={{
-                opacity: isSpotlightInView ? 1 : 0,
-                transform: isSpotlightInView ? 'translateY(0) scale(1)' : `translateY(${getEntryOffset(30)}) scale(0.97)`,
-                transition: 'opacity 650ms cubic-bezier(0.16, 1, 0.3, 1), transform 650ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms, border-color 200ms',
-                transitionDelay: isSpotlightInView ? '140ms' : '0ms',
-              }}
-              className="sticky top-24 rounded-2xl bg-white dark:bg-[#141416] border border-[#E4E4E7] dark:border-[#27272A] p-5 sm:p-7 shadow-xl dark:shadow-black/60 will-change-transform"
-            >
-
-              {/* Spotlight Top Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[#E4E4E7] dark:border-[#222226]">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-[#E11D2E]/10 text-[#E11D2E] border border-[#E11D2E]/25">
-                    {activeCert.category || 'Specialized Credential'}
-                  </span>
-                  <span className="text-xs font-mono text-[#71717A] dark:text-[#A1A1AA]">
-                    {activeCert.issueDate}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {activeCert.image && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenPreview(activeCert)}
-                      className="p-1.5 rounded-lg text-[#71717A] hover:text-[#09090B] dark:text-[#A1A1AA] dark:hover:text-white hover:bg-[#F4F4F5] dark:hover:bg-[#202024] transition-colors cursor-pointer"
-                      title="Inspect full resolution"
-                      aria-label="Inspect certificate fullscreen"
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Title & Issuer */}
-              <div className="mb-4">
-                <h4 className="font-display text-xl sm:text-2xl font-bold text-[#09090B] dark:text-white tracking-tight leading-snug">
-                  {activeCert.title}
-                </h4>
-                <div className="flex items-center gap-2 mt-1.5 text-xs sm:text-sm font-medium text-[#52525B] dark:text-[#A1A1AA]">
-                  <span>Issued by {activeCert.issuer}</span>
-                </div>
-              </div>
-
-              {/* Certificate Preview Image Slot (Desktop) */}
-              <div className="relative mb-5 w-full h-56 sm:h-72 rounded-xl overflow-hidden border border-[#E4E4E7] dark:border-[#26262B] bg-[#F4F4F5] dark:bg-[#0D0D10] group/preview">
-                {activeCert.image && activeCert.image.trim() !== '' ? (
-                  <>
-                    <img
-                      src={optimizeCloudinaryUrl(activeCert.image)}
-                      alt={`${activeCert.title} preview`}
-                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/preview:scale-105 cursor-pointer"
-                      onClick={() => handleOpenPreview(activeCert)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleOpenPreview(activeCert)}
-                      className="absolute inset-0 bg-black/40 opacity-0 group-hover/preview:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-2 text-white text-xs font-mono backdrop-blur-[2px] cursor-pointer"
-                    >
-                      <Maximize2 className="w-4 h-4 text-[#E11D2E]" />
-                      <span>Inspect Certificate Fullscreen</span>
-                    </button>
-                  </>
-                ) : (
-                  /* Developer Blueprint Placeholder */
-                  <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center select-none bg-gradient-to-br from-[#FAFAFA] via-[#F4F4F5] to-[#EAEAEA] dark:from-[#131316] dark:via-[#0F0F12] dark:to-[#0A0A0C] relative">
-
-                    <div className="relative z-10 flex flex-col items-center justify-center py-1">
-                      <div className="w-11 h-11 rounded-xl bg-white dark:bg-[#1E1E22] border border-[#E4E4E7] dark:border-[#33333A] flex items-center justify-center text-[#71717A] dark:text-[#A1A1AA] mb-2.5 shadow-xs">
-                        <FileCheck className="w-5 h-5 text-[#E11D2E]" />
-                      </div>
-                      <p className="text-xs sm:text-sm font-mono text-[#52525B] dark:text-[#A1A1AA] max-w-[240px] leading-relaxed text-center">
-                        Sorry, I haven't provided the image yet
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Description */}
-              {activeCert.description && (
-                <div className="mb-5">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#71717A] dark:text-[#888891] block mb-1.5">
-                    Curriculum & Scope
-                  </span>
-                  <p className="text-xs sm:text-sm text-[#3F3F46] dark:text-[#D4D4D8] leading-relaxed">
-                    {activeCert.description}
-                  </p>
-                </div>
-              )}
-
-              {/* Stack / Competencies */}
-              {activeCert.skills && activeCert.skills.length > 0 && (
-                <div className="mb-6 pt-4 border-t border-[#E4E4E7] dark:border-[#222226]">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#71717A] dark:text-[#888891] block mb-2">
-                    Competencies (Click to inspect)
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {activeCert.skills.map((skill) => (
-                      <TechBadge key={skill} name={skill} size="sm" />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Spotlight Footer Bar: Verification Action */}
-              <div className="pt-4 border-t border-[#E4E4E7] dark:border-[#222226] flex items-center justify-end">
-                {activeCert.credentialUrl ? (
-                  <a
-                    href={activeCert.credentialUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#E11D2E] hover:bg-[#E11D2E]/90 text-white text-xs font-mono font-semibold transition-all shadow-xs group"
-                  >
-                    <span>Verify Credential</span>
-                    <ExternalLink className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                  </a>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#F4F4F5] dark:bg-[#1A1A1D] text-[#71717A] dark:text-[#A1A1AA] border border-[#E4E4E7] dark:border-[#2A2A2E] text-xs font-mono font-medium">
-                    <Award className="w-3.5 h-3.5 text-[#E11D2E]" />
-                    <span>Official Institutional Honor</span>
-                  </span>
-                )}
-              </div>
-
-            </div>
-          )}
-        </div>
-
-      </div>
+      )}
 
       {/* Lightbox Preview Modal (Full resolution theater mode) */}
       {previewCert &&
@@ -444,16 +355,18 @@ export default function CertificatesSection() {
             aria-modal="true"
             data-lenis-prevent
             aria-label={`${previewCert.title} full preview`}
-            className={`fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-sm transition-opacity duration-200 ease-out ${isModalOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-              }`}
+            className={`fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-6 bg-black/85 transition-opacity duration-200 ease-out ${
+              isModalOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
             onClick={handleClosePreview}
           >
             <div
               data-lenis-prevent
-              className={`w-full max-w-4xl rounded-2xl bg-[#0F0F12] border border-[#2D2D35] overflow-hidden shadow-2xl shadow-black/80 flex flex-col max-h-[92vh] transition-all duration-200 transform ${isModalOpen
+              className={`w-full max-w-4xl rounded-2xl bg-[#0F0F12] border border-[#2D2D35] overflow-hidden shadow-2xl shadow-black/80 flex flex-col max-h-[92vh] transition-all duration-200 transform ${
+                isModalOpen
                   ? 'opacity-100 scale-100 translate-y-0'
                   : 'opacity-0 scale-95 translate-y-3'
-                }`}
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Top Bar */}
@@ -467,7 +380,7 @@ export default function CertificatesSection() {
                       {previewCert.title}
                     </h4>
                     <p className="text-[11px] font-mono text-[#A1A1AA] truncate">
-                      {previewCert.issuer} • {previewCert.issueDate}
+                      {previewCert.issuer} · {previewCert.issueDate}
                     </p>
                   </div>
                 </div>
@@ -492,7 +405,7 @@ export default function CertificatesSection() {
                   />
                 ) : (
                   <div className="p-12 text-center text-[#71717A] font-mono text-sm">
-                    Sorry, I haven't provided the image yet
+                    Sorry, I haven&apos;t provided the image yet
                   </div>
                 )}
               </div>
