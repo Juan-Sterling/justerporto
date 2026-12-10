@@ -42,13 +42,41 @@ const SideProfilePage = lazy(() => import('./pages/SideProfilePage'));
 
 function BelowFoldScrollSync() {
   useEffect(() => {
-    const rafId = window.requestAnimationFrame(() => {
+    let lastHeight = document.body.scrollHeight;
+    let debounceTimer = null;
+
+    const syncScrollTriggers = () => {
       if (window.__lenis) {
         window.__lenis.resize();
       }
       ScrollTrigger.refresh();
-    });
-    return () => window.cancelAnimationFrame(rafId);
+      lastHeight = document.body.scrollHeight;
+    };
+
+    const rafId = window.requestAnimationFrame(syncScrollTriggers);
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        syncScrollTriggers();
+      });
+    }
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        const nextHeight = document.body.scrollHeight;
+        if (Math.abs(nextHeight - lastHeight) < 4) return;
+        if (debounceTimer) window.clearTimeout(debounceTimer);
+        debounceTimer = window.setTimeout(syncScrollTriggers, 160);
+      });
+      resizeObserver.observe(document.body);
+    }
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      resizeObserver?.disconnect();
+    };
   }, []);
   return null;
 }

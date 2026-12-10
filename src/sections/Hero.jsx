@@ -542,7 +542,8 @@ export default function Hero({
           pinSpacing: false, // Eliminates the 800px gap completely!
           scrub: true, // Directly follows Lenis smooth scroll with zero double-damping overhead
           fastScrollEnd: false, // CRITICAL: NEVER force to progress 1 on rapid scroll-up!
-          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          refreshPriority: 5,
           onUpdate: (self) => {
             if (self.progress > 0.02) {
               isEntrancePrimedRef.current = false;

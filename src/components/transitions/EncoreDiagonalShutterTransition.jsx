@@ -1,8 +1,9 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import {
+  createStageTransitionTimeline,
+  appendStageExitGlide,
+} from './stageTransitionUtils';
 
 /**
  * EncoreDiagonalShutterTransition (Education -> Contact Stage Wipe)
@@ -38,20 +39,11 @@ export default function EncoreDiagonalShutterTransition() {
       gsap.set(diagonalAccentRef.current, { scaleY: 0.3, opacity: 0, force3D: true });
 
       // 2. Scroll-driven Pin & Scrub Timeline
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          id: 'encore-diagonal-transition',
-          trigger: containerRef.current,
-          start: 'top top',
-          end: '+=115%', // Generous scroll travel so watermark, shutters, and beacon glide smoothly
-          pin: true,
-          pinSpacing: true,
-          scrub: true, // Syncs 1:1 with Lenis smooth scroll (avoids double-damping lag/jumps)
-          fastScrollEnd: false,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          refreshPriority: 1,
-        },
+      const tl = createStageTransitionTimeline({
+        id: 'encore-diagonal-transition',
+        trigger: containerRef.current,
+        end: '+=108%',
+        refreshPriority: 1,
       });
 
       // Step 1: Laser diagonal seam glows and watermark pulses (0.00 -> 0.22)
@@ -114,8 +106,13 @@ export default function EncoreDiagonalShutterTransition() {
         duration: 0.22,
       }, 0.38);
 
-      // Step 5: Brief settled hold while beacon stays visible before natural scroll-out
-      tl.to({}, { duration: 0.14 }, 0.82);
+      // Step 5: Gentle upward exit glide so unpinning flows continuously into Contact
+      appendStageExitGlide(tl, {
+        targets: stageContentRef.current,
+        stageAura: stageAuraRef.current,
+        startTime: 0.82,
+        duration: 0.18,
+      });
 
     }, containerRef);
 

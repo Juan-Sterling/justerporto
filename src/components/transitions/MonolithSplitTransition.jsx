@@ -1,8 +1,9 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import {
+  createStageTransitionTimeline,
+  appendStageExitGlide,
+} from './stageTransitionUtils';
 
 /**
  * MonolithSplitTransition (Skills -> Education Stage Wipe)
@@ -38,20 +39,11 @@ export default function MonolithSplitTransition() {
       gsap.set(centerSpineRef.current, { scaleY: 0, opacity: 0, transformOrigin: 'center center', force3D: true });
 
       // 2. Scroll-driven Pin & Scrub Timeline
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          id: 'monolith-transition',
-          trigger: containerRef.current,
-          start: 'top top',
-          end: '+=115%', // Generous scroll travel so watermark, gates, and beacon glide smoothly
-          pin: true,
-          pinSpacing: true,
-          scrub: true, // Syncs 1:1 with Lenis smooth scroll (avoids double-damping lag/jumps)
-          fastScrollEnd: false,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          refreshPriority: 2,
-        },
+      const tl = createStageTransitionTimeline({
+        id: 'monolith-transition',
+        trigger: containerRef.current,
+        end: '+=108%',
+        refreshPriority: 2,
       });
 
       // Step 1: Vertical laser beam ignites along the central seam (0.00 -> 0.22)
@@ -114,8 +106,13 @@ export default function MonolithSplitTransition() {
         duration: 0.22,
       }, 0.54);
 
-      // Step 5: Brief settled hold while beacon stays visible before natural scroll-out
-      tl.to({}, { duration: 0.14 }, 0.80);
+      // Step 5: Gentle upward exit glide so unpinning flows continuously into Education
+      appendStageExitGlide(tl, {
+        targets: stageContentRef.current,
+        stageAura: stageAuraRef.current,
+        startTime: 0.80,
+        duration: 0.18,
+      });
 
     }, containerRef);
 

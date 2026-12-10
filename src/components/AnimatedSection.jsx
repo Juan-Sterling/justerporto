@@ -9,7 +9,7 @@ export default function AnimatedSection({
   gpu = true,
 }) {
   // Bidirectional in-view trigger with subtle margin to prevent pop-in jitter
-  const [ref, isInView] = useInView({ threshold: 0.08, triggerOnce: false, rootMargin: '20px 0px -20px 0px' });
+  const [ref, isInView] = useInView({ threshold: 0.02, triggerOnce: false, rootMargin: '20px 0px 0px 0px' });
 
   const getTransformClass = () => {
     if (direction === 'up') return 'translate-y-5';

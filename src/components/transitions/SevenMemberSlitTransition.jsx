@@ -1,8 +1,9 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import {
+  createStageTransitionTimeline,
+  appendStageExitGlide,
+} from './stageTransitionUtils';
 
 const MEMBERS = [
   {
@@ -72,20 +73,11 @@ export default function SevenMemberSlitTransition() {
       gsap.set(stageTicksRef.current, { scaleX: 0.4, opacity: 0, transformOrigin: 'left center', force3D: true });
 
       // 2. Scroll-driven Pin & Scrub Timeline
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          id: 'seven-slit-transition',
-          trigger: containerRef.current,
-          start: 'top top',
-          end: '+=120%', // Generous scroll travel so watermark, slits, and beacon glide smoothly
-          pin: true,
-          pinSpacing: true,
-          scrub: true, // Syncs 1:1 with Lenis smooth scroll (avoids double-damping lag/jumps)
-          fastScrollEnd: false,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          refreshPriority: 4,
-        },
+      const tl = createStageTransitionTimeline({
+        id: 'seven-slit-transition',
+        trigger: containerRef.current,
+        end: '+=112%',
+        refreshPriority: 4,
       });
 
       // Step 1: Laser watermark surges (0.00 -> 0.22)
@@ -136,8 +128,13 @@ export default function SevenMemberSlitTransition() {
         }, 0.22 + i * 0.028);
       });
 
-      // Step 5: Brief settled hold while beacon stays visible before natural scroll-out
-      tl.to({}, { duration: 0.12 }, 0.88);
+      // Step 5: Gentle upward exit glide so unpinning flows continuously into Experience
+      appendStageExitGlide(tl, {
+        targets: stageContentRef.current,
+        stageAura: stageAuraRef.current,
+        startTime: 0.86,
+        duration: 0.16,
+      });
 
     }, containerRef);
 

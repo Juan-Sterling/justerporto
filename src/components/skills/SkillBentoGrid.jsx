@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import SkillBentoCard from './SkillBentoCard';
 import {
   SKILL_CATEGORIES,
@@ -18,6 +20,8 @@ import {
 
 import { useInView } from '../../hooks/useInView';
 
+gsap.registerPlugin(ScrollTrigger);
+
 const CATEGORY_ICONS = {
   frontend: Code2,
   backend: Server,
@@ -32,7 +36,7 @@ function BentoCluster({
   activeSkill,
   openSkillModal,
 }) {
-  const [ref, isInView] = useInView({ threshold: 0.06, triggerOnce: false });
+  const [ref, isInView] = useInView({ threshold: 0.02, triggerOnce: false });
   const catSkills = SKILLS_DATA.filter((s) => s.category === cat.id);
   const Icon = CATEGORY_ICONS[cat.id] || Code2;
 
@@ -139,8 +143,32 @@ export default function SkillBentoGrid() {
   const [searchQuery, setSearchQuery] = useState('');
   const { activeSkill, openSkillModal } = useSkillModal();
   const [isExpanded, setIsExpanded] = useState(false);
-  const [filterBarRef, isFilterBarInView] = useInView({ threshold: 0.1, triggerOnce: false });
-  const [gridRef, isGridInView] = useInView({ threshold: 0.05, triggerOnce: false });
+  const [filterBarRef, isFilterBarInView] = useInView({ threshold: 0.02, triggerOnce: false });
+  const [gridRef, isGridInView] = useInView({ threshold: 0.02, triggerOnce: false });
+  const hasMountedRef = useRef(false);
+  const prevExpandedRef = useRef(isExpanded);
+
+  // Keep downstream ScrollTrigger pins (Skills -> Education, Education -> Contact) synced on height changes
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      prevExpandedRef.current = isExpanded;
+      return;
+    }
+
+    const expandedChanged = prevExpandedRef.current !== isExpanded;
+    prevExpandedRef.current = isExpanded;
+    const delay = expandedChanged ? 740 : 80;
+
+    const timer = window.setTimeout(() => {
+      if (window.__lenis) {
+        window.__lenis.resize();
+      }
+      ScrollTrigger.refresh();
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [isExpanded, selectedCategory, searchQuery]);
 
   // Filter skills based on category and search query
   const filteredSkills = useMemo(() => {

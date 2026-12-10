@@ -36,7 +36,7 @@ function getPrefersReducedMotion() {
  * Automatically resets when scrolling away to enable bidirectional (scroll down & scroll up) animations.
  * Respects prefers-reduced-motion.
  */
-export function useInView(options = { threshold: 0.1, triggerOnce: false }) {
+export function useInView(options = { threshold: 0.02, triggerOnce: false }) {
   const [node, setNode] = useState(null);
   const [isIntersecting, setIsIntersecting] = useState(false);
   const isCurtainHeld = useSyncExternalStore(
@@ -54,8 +54,8 @@ export function useInView(options = { threshold: 0.1, triggerOnce: false }) {
     if (!node || reducedMotion) return;
 
     const triggerOnce = options.triggerOnce ?? false;
-    const threshold = options.threshold ?? 0.1;
-    const rootMargin = options.rootMargin ?? '0px 0px -40px 0px';
+    const threshold = options.threshold ?? 0.02;
+    const rootMargin = options.rootMargin ?? '0px 0px 0px 0px';
 
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {

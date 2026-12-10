@@ -4,7 +4,7 @@ import { optimizeCloudinaryUrl } from '../utils/cloudinary';
 import { useInView } from '../hooks/useInView';
 
 export default function EducationItem({ edu, delay = 0 }) {
-  const [cardRef, isInView] = useInView({ threshold: 0.08, triggerOnce: false });
+  const [cardRef, isInView] = useInView({ threshold: 0.02, triggerOnce: false });
   const {
     degree,
     institution,

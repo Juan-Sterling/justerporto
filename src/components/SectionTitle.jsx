@@ -9,9 +9,9 @@ export default function SectionTitle({
   highlightLastWord = true,
 }) {
   const [containerRef, isInView] = useInView({
-    threshold: 0.08,
+    threshold: 0.02,
     triggerOnce: false,
-    rootMargin: '20px 0px -30px 0px',
+    rootMargin: '20px 0px 0px 0px',
   });
 
   // Split title into words for staggered slide-up mask animation
