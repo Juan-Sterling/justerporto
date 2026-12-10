@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="vdOuter" x1="20" y1="12" x2="108" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E879F9" />
+      <stop offset="50%" stop-color="#A855F7" />
+      <stop offset="100%" stop-color="#6B21A8" />
+    </linearGradient>
+    <linearGradient id="vdInner" x1="64" y1="22" x2="64" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5D0FE" />
+      <stop offset="45%" stop-color="#C084FC" />
+      <stop offset="100%" stop-color="#581C87" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Tactical Wings -->
+  <path d="M18 48L40 34L44 76L22 68L18 48Z" fill="#7E22CE" stroke="#E9D5FF" stroke-width="1.5" />
+  <path d="M110 48L88 34L84 76L106 68L110 48Z" fill="#7E22CE" stroke="#E9D5FF" stroke-width="1.5" />
+
+  <!-- Main Faceted Diamond Crest -->
+  <path d="M64 12L100 54L64 116L28 54L64 12Z" fill="url(#vdOuter)" stroke="#F3E8FF" stroke-width="2.5" />
+  <path d="M64 24L88 54L64 100L40 54L64 24Z" fill="url(#vdInner)" />
+  <path d="M64 12L64 116" stroke="#FAF5FF" stroke-width="1.5" opacity="0.55" />
+  <path d="M28 54L100 54" stroke="#FAF5FF" stroke-width="1.5" opacity="0.5" />
+
+  <!-- Center Rank 1 Pip -->
+  <path d="M64 42L72 54L64 68L56 54L64 42Z" fill="#FAF5FF" />
+</svg>

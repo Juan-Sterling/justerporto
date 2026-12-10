@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from 'react';
-import { motion } from 'motion/react';
+import React from 'react';
+import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 import {
   ArrowDown,
   Zap,
@@ -7,7 +7,8 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
-const ViperPoisonOrb3D = lazy(() => import('./ViperPoisonOrb3D'));
+const DEFAULT_VIPER_PORTRAIT =
+  'https://media.valorant-api.com/agents/707eab51-4836-f488-046a-cda6bf494859/fullportrait.png';
 
 /**
  * Ultra-lightweight GPU-accelerated motion variants
@@ -32,16 +33,110 @@ const textStaggerVariants = {
   exit: { opacity: 0, y: 10, transition: { duration: 0.15 } },
 };
 
-function ViperOrbFallback() {
+/**
+ * Lightweight 2D Viper Portrait Stage with Tactical Toxic Aura,
+ * Rotating Radar Rings, and Smooth Mouse Parallax (Zero WebGL/Three.js).
+ */
+function ViperPortraitStage({
+  portraitUrl,
+  fuel = 100,
+  isToxinActive = false,
+  isDark = true,
+  parallaxX,
+  parallaxY,
+}) {
+  const auraX = useTransform(parallaxX, (v) => v * -1.1);
+  const auraY = useTransform(parallaxY, (v) => v * -1.1);
+  const fuelRatio = Math.max(0.25, Math.min(1, fuel / 100));
+
   return (
-    <div className="relative w-72 h-72 sm:w-96 sm:h-88 lg:w-[440px] lg:h-[420px] xl:w-[490px] xl:h-[460px] flex items-center justify-center select-none pointer-events-none">
-      <div className="w-44 h-44 sm:w-56 sm:h-56 rounded-full border border-[#059669]/40 dark:border-[#00f59b]/35 bg-radial from-[#10b981]/35 via-[#059669]/20 dark:from-[#00f59b]/45 dark:via-[#047857]/30 to-transparent blur-sm animate-pulse" />
+    <div className="relative w-72 h-[330px] sm:w-[370px] sm:h-[420px] lg:w-[440px] lg:h-[500px] xl:w-[500px] xl:h-[550px] flex items-end justify-center select-none pointer-events-none">
+      {/* Reactive Toxic Backlight Aura */}
+      <motion.div
+        style={{ x: auraX, y: auraY }}
+        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+      >
+        <div
+          className={`w-[78%] h-[78%] rounded-full blur-3xl transition-all duration-700 transform-gpu ${
+            isToxinActive ? 'scale-110 opacity-95' : 'scale-100 opacity-70'
+          }`}
+          style={{
+            background: isDark
+              ? `radial-gradient(circle, rgba(0,245,155,${0.38 * fuelRatio}) 0%, rgba(5,150,105,${0.22 * fuelRatio}) 48%, transparent 74%)`
+              : `radial-gradient(circle, rgba(16,185,129,${0.38 * fuelRatio}) 0%, rgba(4,120,87,${0.2 * fuelRatio}) 48%, transparent 74%)`,
+          }}
+        />
+      </motion.div>
+
+      {/* Rotating Tactical Radar Rings */}
+      <motion.div
+        style={{ x: auraX, y: auraY }}
+        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+      >
+        <svg
+          viewBox="0 0 400 400"
+          className="w-[88%] h-[88%] opacity-75"
+          fill="none"
+        >
+          <g className="origin-center animate-[spin_46s_linear_infinite]">
+            <circle
+              cx="200"
+              cy="200"
+              r="182"
+              stroke={isDark ? '#00f59b' : '#047857'}
+              strokeWidth={isToxinActive ? '1.6' : '1.1'}
+              strokeDasharray="10 10"
+              opacity={isToxinActive ? 0.65 : 0.35}
+            />
+          </g>
+          <g className="origin-center animate-[spin_32s_linear_infinite_reverse]">
+            <circle
+              cx="200"
+              cy="200"
+              r="146"
+              stroke={isDark ? '#34d399' : '#059669'}
+              strokeWidth="1"
+              strokeDasharray="28 14 4 14"
+              opacity={isToxinActive ? 0.55 : 0.3}
+            />
+          </g>
+          <circle
+            cx="200"
+            cy="200"
+            r="112"
+            stroke={isDark ? '#00f59b' : '#047857'}
+            strokeWidth="0.75"
+            opacity={isToxinActive ? 0.4 : 0.2}
+          />
+        </svg>
+      </motion.div>
+
+      {/* Viper Full Portrait Cutout with Soft Bottom Mist Fade */}
+      <motion.div
+        style={{ x: parallaxX, y: parallaxY }}
+        className="relative z-10 w-full h-full flex items-end justify-center transform-gpu"
+      >
+        <img
+          src={portraitUrl || DEFAULT_VIPER_PORTRAIT}
+          alt="Viper VALORANT Tactical Portrait"
+          className={`w-full h-full object-contain object-bottom transition-all duration-700 ${
+            isToxinActive
+              ? 'drop-shadow-[0_14px_38px_rgba(0,245,155,0.45)] brightness-105'
+              : 'drop-shadow-[0_16px_32px_rgba(4,120,87,0.28)] dark:drop-shadow-[0_16px_36px_rgba(0,245,155,0.26)]'
+          }`}
+          style={{
+            maskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
+          }}
+        />
+      </motion.div>
     </div>
   );
 }
 
 export default function ViperHeroDossier({
   profile = {},
+  heroPortrait = DEFAULT_VIPER_PORTRAIT,
   fuel = 100,
   isToxinActive = false,
   onToggleToxin,
@@ -51,6 +146,25 @@ export default function ViperHeroDossier({
 }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const parallaxX = useSpring(rawX, { stiffness: 120, damping: 20 });
+  const parallaxY = useSpring(rawY, { stiffness: 120, damping: 20 });
+
+  const handleMouseMove = (e) => {
+    if (!isDesktop) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    rawX.set(nx * 20);
+    rawY.set(ny * 14);
+  };
+
+  const handleMouseLeave = () => {
+    rawX.set(0);
+    rawY.set(0);
+  };
 
   const fullName = (profile.name || 'JUAN STERLING').trim() || 'JUAN STERLING';
   const [firstName, ...restNameParts] = fullName.split(/\s+/);
@@ -73,6 +187,8 @@ export default function ViperHeroDossier({
       initial="hidden"
       whileInView={isExiting ? 'exit' : isReady ? 'visible' : 'hidden'}
       viewport={{ once: false, amount: 0.1 }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       className={`relative w-full min-h-[90vh] lg:min-h-screen flex items-center overflow-hidden transition-colors duration-500 select-none ${
         isToxinActive
           ? 'bg-[#c3e2cf] dark:bg-[#040e08]'
@@ -320,20 +436,20 @@ export default function ViperHeroDossier({
           </motion.div>
         </div>
 
-        {/* Right Column: Interactive 3D Viper Poison Orb Containment Core */}
+        {/* Right Column: Viper Full Portrait with Tactical Toxic Stage */}
         <motion.div
           custom={6}
           variants={textStaggerVariants}
           className="w-full lg:w-auto flex items-center justify-center select-none pointer-events-none py-2 lg:py-0"
         >
-          <Suspense fallback={<ViperOrbFallback />}>
-            <ViperPoisonOrb3D
-              fuel={fuel}
-              isToxinActive={isToxinActive}
-              isDesktop={isDesktop}
-              isExiting={isExiting}
-            />
-          </Suspense>
+          <ViperPortraitStage
+            portraitUrl={heroPortrait}
+            fuel={fuel}
+            isToxinActive={isToxinActive}
+            isDark={isDark}
+            parallaxX={parallaxX}
+            parallaxY={parallaxY}
+          />
         </motion.div>
       </div>
     </motion.section>

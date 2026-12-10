@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="miGold" x1="20" y1="12" x2="108" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="45%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+    <linearGradient id="miCrimson" x1="64" y1="18" x2="64" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185" />
+      <stop offset="45%" stop-color="#E11D48" />
+      <stop offset="100%" stop-color="#881337" />
+    </linearGradient>
+    <radialGradient id="miCore" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#FFFBEB" />
+      <stop offset="45%" stop-color="#F43F5E" />
+      <stop offset="100%" stop-color="#9F1239" />
+    </radialGradient>
+  </defs>
+
+  <!-- Outer Wings (Left & Right) -->
+  <path d="M10 38L36 46L30 62L14 54L10 38Z" fill="url(#miGold)" stroke="#78350F" stroke-width="1.5" />
+  <path d="M14 57L38 63L34 78L19 71L14 57Z" fill="url(#miCrimson)" stroke="#881337" stroke-width="1.5" />
+  <path d="M22 75L42 79L40 91L27 86L22 75Z" fill="url(#miGold)" stroke="#78350F" stroke-width="1.5" />
+
+  <path d="M118 38L92 46L98 62L114 54L118 38Z" fill="url(#miGold)" stroke="#78350F" stroke-width="1.5" />
+  <path d="M114 57L90 63L94 78L109 71L114 57Z" fill="url(#miCrimson)" stroke="#881337" stroke-width="1.5" />
+  <path d="M106 75L86 79L88 91L101 86L106 75Z" fill="url(#miGold)" stroke="#78350F" stroke-width="1.5" />
+
+  <!-- Top Immortal Crown Spires -->
+  <path d="M64 10L74 34L64 42L54 34L64 10Z" fill="url(#miGold)" stroke="#78350F" stroke-width="1.5" />
+  <path d="M40 22L53 38L44 47L34 33L40 22Z" fill="url(#miGold)" stroke="#78350F" stroke-width="1.5" />
+  <path d="M88 22L75 38L84 47L94 33L88 22Z" fill="url(#miGold)" stroke="#78350F" stroke-width="1.5" />
+
+  <!-- Central Armored Shield -->
+  <path d="M64 28L94 44L88 86L64 114L40 86L34 44L64 28Z" fill="url(#miCrimson)" stroke="url(#miGold)" stroke-width="3.5" />
+  <path d="M64 36L86 48L81 82L64 104L47 82L42 48L64 36Z" fill="#4C0519" stroke="#FBBF24" stroke-width="1.5" opacity="0.85" />
+
+  <!-- Glowing Star / Ruby Core -->
+  <path d="M64 45L71 61L87 64L71 71L64 89L57 71L41 64L57 61L64 45Z" fill="url(#miGold)" />
+  <circle cx="64" cy="65" r="9" fill="url(#miCore)" stroke="#FEF08A" stroke-width="1.8" />
+  <circle cx="64" cy="65" r="3.5" fill="#FFFBEB" />
+
+  <!-- Bottom Star Accent -->
+  <path d="M64 103L67 110L74 111L68 115L64 122L60 115L54 111L61 110L64 103Z" fill="#FDE047" />
+</svg>

@@ -211,6 +211,7 @@ export default function SideProfilePage({ onBackToPortfolio, isReady = true }) {
       {/* Full-Bleed Hero Section (Edge-to-Edge Cinematic Stage, NO KOTAK) */}
       <ViperHeroDossier
         profile={sideProfileData.profile}
+        heroPortrait={sideProfileData.gaming?.valorant?.signatureAgents?.[0]?.fullPortrait}
         fuel={fuel}
         isToxinActive={isToxinActive}
         onToggleToxin={handleToggleToxin}

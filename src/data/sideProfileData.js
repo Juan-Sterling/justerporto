@@ -19,6 +19,7 @@ export const sideProfileData = {
       riotId: "Jestergen",
       tagline: "juans",
       highestRank: "Diamond 1",
+      rankIcon: "https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/18/largeicon.png",
       // Enter Valorant gameplay / screenshot URLs below:
       images: [
         "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1200&q=80",
@@ -60,6 +61,7 @@ export const sideProfileData = {
     mlbb: {
       id: "853625750 (12392)",
       highestRank: "Mythical Immortal (100 Stars)",
+      rankIcon: "/images/ranks/mlbb-mythical-immortal.svg",
       primaryRole: "Roam (Tank/Support)",
       // Enter Mobile Legends gameplay / victory screenshot URLs below:
       images: [
