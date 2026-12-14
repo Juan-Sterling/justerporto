@@ -1,5 +1,12 @@
-import React from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowDown,
   Zap,
@@ -10,40 +17,110 @@ import { useTheme } from '../../context/ThemeContext';
 const DEFAULT_VIPER_PORTRAIT =
   'https://media.valorant-api.com/agents/707eab51-4836-f488-046a-cda6bf494859/fullportrait.png';
 
+const HERO_EASE = [0.16, 1, 0.3, 1];
+const EXIT_EASE = [0.32, 0, 0.67, 0];
+
 /**
- * Ultra-lightweight GPU-accelerated motion variants
- * 100% Zero-lag across 60Hz-144Hz+ displays.
+ * Per-component GPU-accelerated entrance & route-exit variants.
+ * Scroll-linked dispersal is layered onto outer wrappers via useScroll/useTransform
+ * so entrance, mouse parallax, and scroll-exit never fight over the same transform.
  */
-const heroVariants = {
-  hidden: { opacity: 0 },
+const bgStageVariants = {
+  hidden: { opacity: 0, scale: 1.05 },
   visible: {
     opacity: 1,
-    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+    scale: 1,
+    transition: { duration: 0.9, ease: HERO_EASE },
   },
-  exit: { opacity: 0, transition: { duration: 0.2 } },
+  exit: { opacity: 0, transition: { duration: 0.25, ease: EXIT_EASE } },
 };
 
-const textStaggerVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: (i = 0) => ({
+const slideLeftVariants = {
+  hidden: { opacity: 0, x: -26 },
+  visible: (delay = 0.06) => ({
+    opacity: 1,
+    x: 0,
+    transition: { duration: 0.52, delay, ease: HERO_EASE },
+  }),
+  exit: { opacity: 0, x: -20, transition: { duration: 0.18, ease: EXIT_EASE } },
+};
+
+const nameMaskVariants = {
+  hidden: { y: '115%', opacity: 0 },
+  visible: (delay = 0.18) => ({
+    y: '0%',
+    opacity: 1,
+    transition: { duration: 0.7, delay, ease: HERO_EASE },
+  }),
+  exit: { y: '-40%', opacity: 0, transition: { duration: 0.18, ease: EXIT_EASE } },
+};
+
+const bioVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1], delay: 0.05 + i * 0.06 },
+    transition: { duration: 0.6, delay: 0.36, ease: HERO_EASE },
+  },
+  exit: { opacity: 0, y: -10, transition: { duration: 0.18, ease: EXIT_EASE } },
+};
+
+const ctaItemVariants = {
+  hidden: { opacity: 0, y: 22, scale: 0.92 },
+  visible: (delay = 0.44) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.55, delay, ease: HERO_EASE },
   }),
-  exit: { opacity: 0, y: 10, transition: { duration: 0.15 } },
+  exit: { opacity: 0, y: 14, scale: 0.95, transition: { duration: 0.16, ease: EXIT_EASE } },
+};
+
+const auraLayerVariants = {
+  hidden: { opacity: 0, scale: 0.65 },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    transition: { duration: 0.85, delay: 0.14, ease: HERO_EASE },
+  },
+  exit: { opacity: 0, scale: 0.75, transition: { duration: 0.2, ease: EXIT_EASE } },
+};
+
+const radarLayerVariants = {
+  hidden: { opacity: 0, scale: 0.78, rotate: -28 },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    rotate: 0,
+    transition: { duration: 0.9, delay: 0.22, ease: HERO_EASE },
+  },
+  exit: { opacity: 0, scale: 1.08, rotate: 16, transition: { duration: 0.2, ease: EXIT_EASE } },
+};
+
+const portraitLayerVariants = {
+  hidden: { opacity: 0, y: 44, scale: 0.92 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.8, delay: 0.28, ease: HERO_EASE },
+  },
+  exit: { opacity: 0, y: 24, scale: 0.95, transition: { duration: 0.2, ease: EXIT_EASE } },
 };
 
 /**
- * Lightweight 2D Viper Portrait Stage with Tactical Toxic Aura,
- * Rotating Radar Rings, and Smooth Mouse Parallax (Zero WebGL/Three.js).
+ * Lightweight 2D Viper Portrait Stage with separated Toxic Aura,
+ * Rotating Radar Rings, Mouse Parallax, and Scroll-Linked Exit Layers.
  */
 function ViperPortraitStage({
   portraitUrl,
   fuel = 100,
   isToxinActive = false,
   isDark = true,
+  animationState = 'visible',
   parallaxX,
   parallaxY,
+  scrollMotion,
 }) {
   const auraX = useTransform(parallaxX, (v) => v * -1.1);
   const auraY = useTransform(parallaxY, (v) => v * -1.1);
@@ -51,84 +128,133 @@ function ViperPortraitStage({
 
   return (
     <div className="relative w-72 h-[330px] sm:w-[370px] sm:h-[420px] lg:w-[440px] lg:h-[500px] xl:w-[500px] xl:h-[550px] flex items-end justify-center select-none pointer-events-none">
-      {/* Reactive Toxic Backlight Aura */}
+      {/* Layer 1: Reactive Toxic Backlight Aura */}
       <motion.div
-        style={{ x: auraX, y: auraY }}
-        className="absolute inset-0 flex items-center justify-center pointer-events-none"
+        style={{
+          scale: scrollMotion.auraScale,
+          opacity: scrollMotion.auraOpacity,
+        }}
+        className="absolute inset-0 pointer-events-none transform-gpu will-change-transform"
       >
-        <div
-          className={`w-[78%] h-[78%] rounded-full blur-3xl transition-all duration-700 transform-gpu ${
-            isToxinActive ? 'scale-110 opacity-95' : 'scale-100 opacity-70'
-          }`}
-          style={{
-            background: isDark
-              ? `radial-gradient(circle, rgba(0,245,155,${0.38 * fuelRatio}) 0%, rgba(5,150,105,${0.22 * fuelRatio}) 48%, transparent 74%)`
-              : `radial-gradient(circle, rgba(16,185,129,${0.38 * fuelRatio}) 0%, rgba(4,120,87,${0.2 * fuelRatio}) 48%, transparent 74%)`,
-          }}
-        />
-      </motion.div>
-
-      {/* Rotating Tactical Radar Rings */}
-      <motion.div
-        style={{ x: auraX, y: auraY }}
-        className="absolute inset-0 flex items-center justify-center pointer-events-none"
-      >
-        <svg
-          viewBox="0 0 400 400"
-          className="w-[88%] h-[88%] opacity-75"
-          fill="none"
+        <motion.div
+          variants={auraLayerVariants}
+          initial="hidden"
+          animate={animationState}
+          className="w-full h-full transform-gpu"
         >
-          <g className="origin-center animate-[spin_46s_linear_infinite]">
-            <circle
-              cx="200"
-              cy="200"
-              r="182"
-              stroke={isDark ? '#00f59b' : '#047857'}
-              strokeWidth={isToxinActive ? '1.6' : '1.1'}
-              strokeDasharray="10 10"
-              opacity={isToxinActive ? 0.65 : 0.35}
+          <motion.div
+            style={{ x: auraX, y: auraY }}
+            className="w-full h-full flex items-center justify-center pointer-events-none"
+          >
+            <div
+              className={`w-[78%] h-[78%] rounded-full blur-3xl transition-all duration-700 transform-gpu ${
+                isToxinActive ? 'scale-110 opacity-95' : 'scale-100 opacity-70'
+              }`}
+              style={{
+                background: isDark
+                  ? `radial-gradient(circle, rgba(0,245,155,${0.38 * fuelRatio}) 0%, rgba(5,150,105,${0.22 * fuelRatio}) 48%, transparent 74%)`
+                  : `radial-gradient(circle, rgba(16,185,129,${0.38 * fuelRatio}) 0%, rgba(4,120,87,${0.2 * fuelRatio}) 48%, transparent 74%)`,
+              }}
             />
-          </g>
-          <g className="origin-center animate-[spin_32s_linear_infinite_reverse]">
-            <circle
-              cx="200"
-              cy="200"
-              r="146"
-              stroke={isDark ? '#34d399' : '#059669'}
-              strokeWidth="1"
-              strokeDasharray="28 14 4 14"
-              opacity={isToxinActive ? 0.55 : 0.3}
-            />
-          </g>
-          <circle
-            cx="200"
-            cy="200"
-            r="112"
-            stroke={isDark ? '#00f59b' : '#047857'}
-            strokeWidth="0.75"
-            opacity={isToxinActive ? 0.4 : 0.2}
-          />
-        </svg>
+          </motion.div>
+        </motion.div>
       </motion.div>
 
-      {/* Viper Full Portrait Cutout with Soft Bottom Mist Fade */}
+      {/* Layer 2: Rotating Tactical Radar Rings */}
       <motion.div
-        style={{ x: parallaxX, y: parallaxY }}
-        className="relative z-10 w-full h-full flex items-end justify-center transform-gpu"
+        style={{
+          x: scrollMotion.radarX,
+          scale: scrollMotion.radarScale,
+          rotate: scrollMotion.radarRotate,
+          opacity: scrollMotion.radarOpacity,
+        }}
+        className="absolute inset-0 pointer-events-none transform-gpu will-change-transform"
       >
-        <img
-          src={portraitUrl || DEFAULT_VIPER_PORTRAIT}
-          alt="Viper VALORANT Tactical Portrait"
-          className={`w-full h-full object-contain object-bottom transition-all duration-700 ${
-            isToxinActive
-              ? 'drop-shadow-[0_14px_38px_rgba(0,245,155,0.45)] brightness-105'
-              : 'drop-shadow-[0_16px_32px_rgba(4,120,87,0.28)] dark:drop-shadow-[0_16px_36px_rgba(0,245,155,0.26)]'
-          }`}
-          style={{
-            maskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
-          }}
-        />
+        <motion.div
+          variants={radarLayerVariants}
+          initial="hidden"
+          animate={animationState}
+          className="w-full h-full transform-gpu"
+        >
+          <motion.div
+            style={{ x: auraX, y: auraY }}
+            className="w-full h-full flex items-center justify-center pointer-events-none"
+          >
+            <svg
+              viewBox="0 0 400 400"
+              className="w-[88%] h-[88%] opacity-75"
+              fill="none"
+            >
+              <g className="origin-center animate-[spin_46s_linear_infinite]">
+                <circle
+                  cx="200"
+                  cy="200"
+                  r="182"
+                  stroke={isDark ? '#00f59b' : '#047857'}
+                  strokeWidth={isToxinActive ? '1.6' : '1.1'}
+                  strokeDasharray="10 10"
+                  opacity={isToxinActive ? 0.65 : 0.35}
+                />
+              </g>
+              <g className="origin-center animate-[spin_32s_linear_infinite_reverse]">
+                <circle
+                  cx="200"
+                  cy="200"
+                  r="146"
+                  stroke={isDark ? '#34d399' : '#059669'}
+                  strokeWidth="1"
+                  strokeDasharray="28 14 4 14"
+                  opacity={isToxinActive ? 0.55 : 0.3}
+                />
+              </g>
+              <circle
+                cx="200"
+                cy="200"
+                r="112"
+                stroke={isDark ? '#00f59b' : '#047857'}
+                strokeWidth="0.75"
+                opacity={isToxinActive ? 0.4 : 0.2}
+              />
+            </svg>
+          </motion.div>
+        </motion.div>
+      </motion.div>
+
+      {/* Layer 3: Viper Full Portrait Cutout with Soft Bottom Mist Fade */}
+      <motion.div
+        style={{
+          x: scrollMotion.portraitX,
+          y: scrollMotion.portraitY,
+          scale: scrollMotion.portraitScale,
+          opacity: scrollMotion.portraitOpacity,
+        }}
+        className="relative z-10 w-full h-full transform-gpu will-change-transform"
+      >
+        <motion.div
+          variants={portraitLayerVariants}
+          initial="hidden"
+          animate={animationState}
+          className="w-full h-full transform-gpu"
+        >
+          <motion.div
+            style={{ x: parallaxX, y: parallaxY }}
+            className="w-full h-full flex items-end justify-center transform-gpu"
+          >
+            <img
+              src={portraitUrl || DEFAULT_VIPER_PORTRAIT}
+              alt="Viper VALORANT Tactical Portrait"
+              className={`w-full h-full object-contain object-bottom transition-all duration-700 ${
+                isToxinActive
+                  ? 'drop-shadow-[0_14px_38px_rgba(0,245,155,0.45)] brightness-105'
+                  : 'drop-shadow-[0_16px_32px_rgba(4,120,87,0.28)] dark:drop-shadow-[0_16px_36px_rgba(0,245,155,0.26)]'
+              }`}
+              style={{
+                maskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
+              }}
+            />
+          </motion.div>
+        </motion.div>
       </motion.div>
     </div>
   );
@@ -146,11 +272,102 @@ export default function ViperHeroDossier({
 }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const prefersReducedMotion = useReducedMotion();
+  const heroRef = useRef(null);
+
+  const [isLgViewport, setIsLgViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const syncViewport = () => setIsLgViewport(mediaQuery.matches);
+    syncViewport();
+    mediaQuery.addEventListener('change', syncViewport);
+    return () => mediaQuery.removeEventListener('change', syncViewport);
+  }, []);
 
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
   const parallaxX = useSpring(rawX, { stiffness: 120, damping: 20 });
   const parallaxY = useSpring(rawY, { stiffness: 120, damping: 20 });
+
+  // Scroll-linked scrub progress (0 at top -> 1 as hero leaves viewport)
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const motionScale = prefersReducedMotion ? 0 : 1;
+
+  // Background depth & fade
+  const bgY = useTransform(scrollYProgress, [0, 0.9], [0, 90 * motionScale]);
+  const bgScale = useTransform(scrollYProgress, [0, 0.9], [1, 1 + 0.06 * motionScale]);
+  const bgOpacity = useTransform(scrollYProgress, [0.15, 0.9], [1, 0.25]);
+
+  // Left column staggered scroll-out
+  const locX = useTransform(scrollYProgress, [0.02, 0.3], [0, -36 * motionScale]);
+  const locOpacity = useTransform(scrollYProgress, [0.02, 0.28], [1, 0]);
+
+  const eyebrowX = useTransform(scrollYProgress, [0.04, 0.34], [0, -48 * motionScale]);
+  const eyebrowOpacity = useTransform(scrollYProgress, [0.04, 0.32], [1, 0]);
+
+  const firstNameX = useTransform(scrollYProgress, [0.07, 0.42], [0, -64 * motionScale]);
+  const firstNameOpacity = useTransform(scrollYProgress, [0.07, 0.4], [1, 0]);
+
+  const lastNameX = useTransform(scrollYProgress, [0.1, 0.46], [0, -82 * motionScale]);
+  const lastNameOpacity = useTransform(scrollYProgress, [0.1, 0.44], [1, 0]);
+
+  const bioX = useTransform(scrollYProgress, [0.06, 0.4], [0, -44 * motionScale]);
+  const bioY = useTransform(scrollYProgress, [0.06, 0.4], [0, -14 * motionScale]);
+  const bioOpacity = useTransform(scrollYProgress, [0.06, 0.38], [1, 0]);
+
+  const exploreY = useTransform(scrollYProgress, [0.04, 0.36], [0, 26 * motionScale]);
+  const exploreScale = useTransform(scrollYProgress, [0.04, 0.36], [1, 1 - 0.08 * motionScale]);
+  const exploreOpacity = useTransform(scrollYProgress, [0.04, 0.34], [1, 0]);
+
+  const toxinY = useTransform(scrollYProgress, [0.07, 0.4], [0, 32 * motionScale]);
+  const toxinScale = useTransform(scrollYProgress, [0.07, 0.4], [1, 1 - 0.08 * motionScale]);
+  const toxinOpacity = useTransform(scrollYProgress, [0.07, 0.38], [1, 0]);
+
+  // Right column portrait stage separated layers
+  const auraScale = useTransform(scrollYProgress, [0.08, 0.56], [1, 1 - 0.32 * motionScale]);
+  const auraOpacity = useTransform(scrollYProgress, [0.08, 0.54], [1, 0]);
+
+  const radarX = useTransform(
+    scrollYProgress,
+    [0.08, 0.56],
+    [0, (isLgViewport ? 40 : 0) * motionScale]
+  );
+  const radarScale = useTransform(scrollYProgress, [0.08, 0.56], [1, 1 + 0.18 * motionScale]);
+  const radarRotate = useTransform(scrollYProgress, [0.08, 0.56], [0, 28 * motionScale]);
+  const radarOpacity = useTransform(scrollYProgress, [0.08, 0.52], [1, 0]);
+
+  const portraitX = useTransform(
+    scrollYProgress,
+    [0.06, 0.54],
+    [0, (isLgViewport ? 72 : 0) * motionScale]
+  );
+  const portraitY = useTransform(
+    scrollYProgress,
+    [0.06, 0.54],
+    [0, (isLgViewport ? -22 : 38) * motionScale]
+  );
+  const portraitScale = useTransform(scrollYProgress, [0.06, 0.54], [1, 1 - 0.07 * motionScale]);
+  const portraitOpacity = useTransform(scrollYProgress, [0.06, 0.5], [1, 0]);
+
+  const scrollMotion = {
+    auraScale,
+    auraOpacity,
+    radarX,
+    radarScale,
+    radarRotate,
+    radarOpacity,
+    portraitX,
+    portraitY,
+    portraitScale,
+    portraitOpacity,
+  };
 
   const handleMouseMove = (e) => {
     if (!isDesktop) return;
@@ -169,6 +386,7 @@ export default function ViperHeroDossier({
   const fullName = (profile.name || 'JUAN STERLING').trim() || 'JUAN STERLING';
   const [firstName, ...restNameParts] = fullName.split(/\s+/);
   const lastName = restNameParts.join(' ');
+  const animationState = isExiting ? 'exit' : isReady ? 'visible' : 'hidden';
 
   const handleScrollToContent = () => {
     const target =
@@ -182,11 +400,8 @@ export default function ViperHeroDossier({
   };
 
   return (
-    <motion.section
-      variants={heroVariants}
-      initial="hidden"
-      whileInView={isExiting ? 'exit' : isReady ? 'visible' : 'hidden'}
-      viewport={{ once: false, amount: 0.1 }}
+    <section
+      ref={heroRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       className={`relative w-full min-h-[90vh] lg:min-h-screen flex items-center overflow-hidden transition-colors duration-500 select-none ${
@@ -198,7 +413,16 @@ export default function ViperHeroDossier({
       {/* ===================================================================== */}
       {/* 1. SEAMLESS UNIFIED BACKGROUND (DIAGONAL TOXIC SMOKE WAVE)             */}
       {/* ===================================================================== */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 select-none">
+      <motion.div
+        style={{ y: bgY, scale: bgScale, opacity: bgOpacity }}
+        className="absolute inset-0 pointer-events-none overflow-hidden z-0 select-none transform-gpu will-change-transform"
+      >
+        <motion.div
+          variants={bgStageVariants}
+          initial="hidden"
+          animate={animationState}
+          className="w-full h-full transform-gpu"
+        >
 
         {/* Continuous Ambient Glow Blooms */}
         <div className="absolute top-1/4 -left-20 w-[450px] sm:w-[550px] h-[450px] sm:h-[550px] bg-radial from-[#10b981]/25 dark:from-[#059669]/20 via-transparent to-transparent blur-3xl opacity-70 dark:opacity-60 pointer-events-none transform-gpu" />
@@ -346,7 +570,8 @@ export default function ViperHeroDossier({
             </g>
           ))}
         </svg>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* ===================================================================== */}
       {/* 2. FOREGROUND CONTENT: RESPONSIVE SPLIT ON PC, STACKED ON HP          */}
@@ -358,100 +583,162 @@ export default function ViperHeroDossier({
 
           {/* Top Location Bar */}
           <motion.div
-            custom={0}
-            variants={textStaggerVariants}
-            className="flex items-center gap-2 text-xs font-mono text-[#065f46] dark:text-zinc-400 font-medium"
+            style={{ x: locX, opacity: locOpacity }}
+            className="transform-gpu will-change-transform"
           >
-            <MapPin className="w-3.5 h-3.5 text-[#047857] dark:text-[#00f59b] shrink-0" />
-            <span>JAKARTA, INDONESIA</span>
+            <motion.div
+              custom={0.06}
+              variants={slideLeftVariants}
+              initial="hidden"
+              animate={animationState}
+              className="flex items-center gap-2 text-xs font-mono text-[#065f46] dark:text-zinc-400 font-medium transform-gpu"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#047857] dark:text-[#00f59b] shrink-0" />
+              <span>JAKARTA, INDONESIA</span>
+            </motion.div>
           </motion.div>
 
           {/* Headline Stage */}
           <div className="space-y-2 sm:space-y-3">
-            <motion.p
-              custom={1}
-              variants={textStaggerVariants}
-              className="font-mono text-[11px] sm:text-sm font-bold tracking-widest uppercase text-[#047857] dark:text-[#34d399] dark:drop-shadow-[0_0_10px_rgba(52,211,153,0.5)]"
+            <motion.div
+              style={{ x: eyebrowX, opacity: eyebrowOpacity }}
+              className="transform-gpu will-change-transform"
             >
-              WELCOME TO MY SIDE PROFILE
-            </motion.p>
+              <motion.p
+                custom={0.12}
+                variants={slideLeftVariants}
+                initial="hidden"
+                animate={animationState}
+                className="font-mono text-[11px] sm:text-sm font-bold tracking-widest uppercase text-[#047857] dark:text-[#34d399] dark:drop-shadow-[0_0_10px_rgba(52,211,153,0.5)] transform-gpu"
+              >
+                WELCOME TO MY SIDE PROFILE
+              </motion.p>
+            </motion.div>
 
-            <motion.h1
-              custom={2}
-              variants={textStaggerVariants}
-              className="font-display font-black text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-[#052e1e] dark:text-white tracking-tight uppercase leading-[0.98] drop-shadow-[0_2px_16px_rgba(5,150,105,0.12)] dark:drop-shadow-[0_4px_30px_rgba(0,0,0,0.9)] break-words"
-            >
-              <span className="block">{firstName}</span>
+            <h1 className="font-display font-black text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-[#052e1e] dark:text-white tracking-tight uppercase leading-[0.98] drop-shadow-[0_2px_16px_rgba(5,150,105,0.12)] dark:drop-shadow-[0_4px_30px_rgba(0,0,0,0.9)] break-words">
+              <motion.span
+                style={{ x: firstNameX, opacity: firstNameOpacity }}
+                className="block overflow-hidden pb-1 -mb-1 transform-gpu will-change-transform"
+              >
+                <motion.span
+                  custom={0.18}
+                  variants={nameMaskVariants}
+                  initial="hidden"
+                  animate={animationState}
+                  className="block transform-gpu"
+                >
+                  {firstName}
+                </motion.span>
+              </motion.span>
               {lastName && (
                 <>
                   {' '}
-                  <span className="block">{lastName}</span>
+                  <motion.span
+                    style={{ x: lastNameX, opacity: lastNameOpacity }}
+                    className="block overflow-hidden pb-1 -mb-1 transform-gpu will-change-transform"
+                  >
+                    <motion.span
+                      custom={0.28}
+                      variants={nameMaskVariants}
+                      initial="hidden"
+                      animate={animationState}
+                      className="block transform-gpu"
+                    >
+                      {lastName}
+                    </motion.span>
+                  </motion.span>
                 </>
               )}
-            </motion.h1>
+            </h1>
           </div>
 
           {/* Bio Mantra */}
-          <motion.p
-            custom={3}
-            variants={textStaggerVariants}
-            className="text-xs sm:text-base lg:text-lg font-mono text-[#14533b] dark:text-zinc-300 leading-relaxed font-medium max-w-xl"
+          <motion.div
+            style={{ x: bioX, y: bioY, opacity: bioOpacity }}
+            className="transform-gpu will-change-transform"
           >
-            {profile.bio || 'Coding is part of the story, not the whole story'}{' '}
-          </motion.p>
+            <motion.p
+              variants={bioVariants}
+              initial="hidden"
+              animate={animationState}
+              className="text-xs sm:text-base lg:text-lg font-mono text-[#14533b] dark:text-zinc-300 leading-relaxed font-medium max-w-xl transform-gpu"
+            >
+              {profile.bio || 'Coding is part of the story, not the whole story'}{' '}
+            </motion.p>
+          </motion.div>
 
           {/* Action Row: Full-width stacked on HP, Side-by-side on PC */}
-          <motion.div
-            custom={5}
-            variants={textStaggerVariants}
-            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-5 pt-2"
-          >
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-5 pt-2">
             {/* Main Glowing EXPLORE Action Button */}
-            <button
-              type="button"
-              onClick={handleScrollToContent}
-              className="group inline-flex items-center justify-center gap-3 px-6 sm:px-9 py-3 sm:py-4 rounded-xl font-mono text-xs sm:text-sm font-black uppercase tracking-widest text-white dark:text-black bg-[#047857] hover:bg-[#065f46] dark:bg-[#00f59b] dark:hover:bg-[#34d399] transition-all duration-300 shadow-[0_8px_28px_rgba(4,120,87,0.35)] hover:shadow-[0_12px_36px_rgba(4,120,87,0.45)] dark:shadow-[0_0_35px_rgba(0,245,155,0.7)] dark:hover:shadow-[0_0_55px_rgba(0,245,155,0.95)] hover:scale-105 active:scale-95 cursor-pointer select-none"
+            <motion.div
+              style={{ y: exploreY, scale: exploreScale, opacity: exploreOpacity }}
+              className="transform-gpu will-change-transform flex"
             >
-              <span>EXPLORE</span>
-              <ArrowDown className="w-4 h-4 transition-transform duration-300 group-hover:translate-y-1" />
-            </button>
+              <motion.div
+                custom={0.44}
+                variants={ctaItemVariants}
+                initial="hidden"
+                animate={animationState}
+                className="w-full sm:w-auto transform-gpu"
+              >
+                <button
+                  type="button"
+                  onClick={handleScrollToContent}
+                  className="w-full sm:w-auto group inline-flex items-center justify-center gap-3 px-6 sm:px-9 py-3 sm:py-4 rounded-xl font-mono text-xs sm:text-sm font-black uppercase tracking-widest text-white dark:text-black bg-[#047857] hover:bg-[#065f46] dark:bg-[#00f59b] dark:hover:bg-[#34d399] transition-all duration-300 shadow-[0_8px_28px_rgba(4,120,87,0.35)] hover:shadow-[0_12px_36px_rgba(4,120,87,0.45)] dark:shadow-[0_0_35px_rgba(0,245,155,0.7)] dark:hover:shadow-[0_0_55px_rgba(0,245,155,0.95)] hover:scale-105 active:scale-95 cursor-pointer select-none"
+                >
+                  <span>EXPLORE</span>
+                  <ArrowDown className="w-4 h-4 transition-transform duration-300 group-hover:translate-y-1" />
+                </button>
+              </motion.div>
+            </motion.div>
 
             {/* Tactical Toxin Screen Deploy Trigger */}
-            <button
-              type="button"
-              onClick={onToggleToxin}
-              disabled={!isToxinActive && fuel < 15}
-              className={`group inline-flex items-center justify-center gap-2.5 px-5 py-3 sm:py-4 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-all duration-300 cursor-pointer select-none border backdrop-blur-md ${isToxinActive
-                ? 'bg-red-600/95 hover:bg-red-700 text-white border-red-500 shadow-[0_0_25px_rgba(239,68,68,0.5)] animate-pulse'
-                : fuel < 15
-                  ? 'bg-zinc-300/80 dark:bg-zinc-800/80 text-zinc-500 border-zinc-400/60 dark:border-zinc-700 cursor-not-allowed'
-                  : 'bg-white/65 hover:bg-white/90 text-[#064e3b] hover:text-[#022c22] border-[#059669]/45 hover:border-[#047857] shadow-[0_6px_20px_rgba(5,150,105,0.15)] dark:bg-black/50 dark:hover:bg-black/75 dark:text-zinc-200 dark:hover:text-white dark:border-[#059669]/50 dark:hover:border-[#00f59b] dark:shadow-[0_0_20px_rgba(0,245,155,0.2)]'
-                }`}
+            <motion.div
+              style={{ y: toxinY, scale: toxinScale, opacity: toxinOpacity }}
+              className="transform-gpu will-change-transform flex"
             >
-              <Zap className={`w-4 h-4 transition-transform group-hover:scale-110 shrink-0 ${isToxinActive ? 'text-white' : 'text-[#047857] dark:text-[#00f59b]'}`} />
-              <span>
-                {isToxinActive ? 'VENT TOXIN' : `TOXIN SCREEN (${Math.round(fuel)}%)`}
-              </span>
-            </button>
-          </motion.div>
+              <motion.div
+                custom={0.52}
+                variants={ctaItemVariants}
+                initial="hidden"
+                animate={animationState}
+                className="w-full sm:w-auto transform-gpu"
+              >
+                <button
+                  type="button"
+                  onClick={onToggleToxin}
+                  disabled={!isToxinActive && fuel < 15}
+                  className={`w-full sm:w-auto group inline-flex items-center justify-center gap-2.5 px-5 py-3 sm:py-4 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-all duration-300 cursor-pointer select-none border backdrop-blur-md ${isToxinActive
+                    ? 'bg-red-600/95 hover:bg-red-700 text-white border-red-500 shadow-[0_0_25px_rgba(239,68,68,0.5)] animate-pulse'
+                    : fuel < 15
+                      ? 'bg-zinc-300/80 dark:bg-zinc-800/80 text-zinc-500 border-zinc-400/60 dark:border-zinc-700 cursor-not-allowed'
+                      : 'bg-white/65 hover:bg-white/90 text-[#064e3b] hover:text-[#022c22] border-[#059669]/45 hover:border-[#047857] shadow-[0_6px_20px_rgba(5,150,105,0.15)] dark:bg-black/50 dark:hover:bg-black/75 dark:text-zinc-200 dark:hover:text-white dark:border-[#059669]/50 dark:hover:border-[#00f59b] dark:shadow-[0_0_20px_rgba(0,245,155,0.2)]'
+                    }`}
+                >
+                  <Zap className={`w-4 h-4 transition-transform group-hover:scale-110 shrink-0 ${isToxinActive ? 'text-white' : 'text-[#047857] dark:text-[#00f59b]'}`} />
+                  <span>
+                    {isToxinActive ? 'VENT TOXIN' : `TOXIN SCREEN (${Math.round(fuel)}%)`}
+                  </span>
+                </button>
+              </motion.div>
+            </motion.div>
+          </div>
         </div>
 
-        {/* Right Column: Viper Full Portrait with Tactical Toxic Stage */}
-        <motion.div
-          custom={6}
-          variants={textStaggerVariants}
-          className="w-full lg:w-auto flex items-center justify-center select-none pointer-events-none py-2 lg:py-0"
-        >
+        {/* Right Column: Viper Full Portrait with Separated Tactical Layers */}
+        <div className="w-full lg:w-auto flex items-center justify-center select-none pointer-events-none py-2 lg:py-0">
           <ViperPortraitStage
             portraitUrl={heroPortrait}
             fuel={fuel}
             isToxinActive={isToxinActive}
             isDark={isDark}
+            animationState={animationState}
             parallaxX={parallaxX}
             parallaxY={parallaxY}
+            scrollMotion={scrollMotion}
           />
-        </motion.div>
+        </div>
       </div>
-    </motion.section>
+    </section>
   );
 }
