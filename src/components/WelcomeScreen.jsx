@@ -44,6 +44,63 @@ const GREETINGS = [
 
 const MEMBERS = ['RUKA', 'PHARITA', 'ASA', 'AHYEON', 'RAMI', 'RORA', 'CHIQUITA'];
 
+/**
+ * Measures the exact rendered uppercase glyph height and vertical center offset
+ * of the wordmark font so the SVG portal "O" matches BABYM / NSTER in size and baseline alignment.
+ */
+function measureWordmarkOAlignment(ghostEl, centerEl) {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+  const isTablet = typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024;
+  let scale = isMobile ? 0.104 : (isTablet ? 0.127 : 0.136);
+  let y = isMobile ? -3.5 : (isTablet ? -6 : -8.5);
+  let minSlotWidth = 0;
+
+  if (!ghostEl || !centerEl) {
+    return { scale, y, minSlotWidth };
+  }
+
+  const targetSize = centerEl.offsetWidth;
+  const boxHeight = ghostEl.offsetHeight;
+  if (!targetSize || !boxHeight) {
+    return { scale, y, minSlotWidth };
+  }
+
+  const cs = window.getComputedStyle(ghostEl);
+  const fontSize = parseFloat(cs.fontSize) || boxHeight;
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const oMetrics = ctx.measureText('O');
+    const oAscent = oMetrics.actualBoundingBoxAscent;
+    const oDescent = oMetrics.actualBoundingBoxDescent;
+
+    if (typeof oAscent === 'number' && typeof oDescent === 'number' && oAscent + oDescent > 0) {
+      const oInkHeight = oAscent + oDescent;
+      scale = oInkHeight / targetSize;
+      minSlotWidth = Math.ceil(oInkHeight * 1.06);
+
+      if (
+        typeof oMetrics.fontBoundingBoxAscent === 'number' &&
+        typeof oMetrics.fontBoundingBoxDescent === 'number'
+      ) {
+        y = ((oMetrics.fontBoundingBoxAscent - oMetrics.fontBoundingBoxDescent) - (oAscent - oDescent)) / 2;
+      } else {
+        y = -fontSize * 0.12;
+      }
+
+      return { scale, y, minSlotWidth };
+    }
+  }
+
+  const fallbackHeight = fontSize * 0.66;
+  scale = fallbackHeight / targetSize;
+  y = -fontSize * 0.12;
+  minSlotWidth = Math.ceil(fallbackHeight * 1.06);
+  return { scale, y, minSlotWidth };
+}
+
 export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComplete }) {
   const containerRef = useRef(null);
   const flashRef = useRef(null);
@@ -121,6 +178,39 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
       gsap.set(flashRef.current, { opacity: 0 });
       gsap.set(flareRef.current, { scale: 0.4, opacity: 0 });
 
+      // Responsive Resolution Inversion helper: Measure exact glyph metrics so O matches BABYM / NSTER
+      const applyBaemonOMetrics = (includeBaseTransform) => {
+        const { scale, y, minSlotWidth } = measureWordmarkOAlignment(
+          baemonGhostORef.current,
+          baemonCenterORef.current
+        );
+
+        if (baemonGhostORef.current?.parentElement) {
+          const slotEl = baemonGhostORef.current.parentElement;
+          slotEl.style.minWidth =
+            minSlotWidth > baemonGhostORef.current.offsetWidth ? `${minSlotWidth}px` : '';
+        }
+
+        if (baemonCenterORef.current) {
+          gsap.set(
+            baemonCenterORef.current,
+            includeBaseTransform
+              ? {
+                  xPercent: -50,
+                  yPercent: -50,
+                  x: 0,
+                  y,
+                  scale,
+                  rotation: 0,
+                  opacity: 1,
+                  transformOrigin: '50% 50%',
+                  force3D: true,
+                }
+              : { scale, y }
+          );
+        }
+      };
+
       // Mode-specific initial setups
       if (exitMode === 'sheesh') {
         if (slashSvgRef.current) {
@@ -136,34 +226,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
         if (baemonLeftRef.current) gsap.set(baemonLeftRef.current, { xPercent: 0, yPercent: 0, rotation: 0, opacity: 1 });
         if (baemonRightRef.current) gsap.set(baemonRightRef.current, { xPercent: 0, yPercent: 0, rotation: 0, opacity: 1 });
 
-        // Responsive Resolution Inversion: Measure exact ghost letter metrics or use responsive defaults
-        const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-        const isTablet = typeof window !== 'undefined' && window.innerWidth >= 640 && window.innerWidth < 1024;
-        let initialScale = isMobile ? 0.14 : (isTablet ? 0.178 : 0.174);
-        let initialY = isMobile ? -3.5 : (isTablet ? -6 : -8.5);
-
-        if (baemonGhostORef.current && baemonCenterORef.current) {
-          const ghostRect = baemonGhostORef.current.getBoundingClientRect();
-          const targetRect = baemonCenterORef.current.getBoundingClientRect();
-          if (ghostRect.height > 0 && targetRect.width > 0) {
-            initialScale = (ghostRect.height * 0.89) / targetRect.width;
-            initialY = -ghostRect.height * 0.12;
-          }
-        }
-
-        if (baemonCenterORef.current) {
-          gsap.set(baemonCenterORef.current, {
-            xPercent: -50,
-            yPercent: -50,
-            x: 0,
-            y: initialY,
-            scale: initialScale,
-            rotation: 0,
-            opacity: 1,
-            transformOrigin: '50% 50%',
-            force3D: true,
-          });
-        }
+        applyBaemonOMetrics(true);
         if (baemonOAuraRef.current) gsap.set(baemonOAuraRef.current, { opacity: 0 });
       } else if (exitMode === 'batterup') {
         gsap.set(centerBeamRef.current, { width: '0%', opacity: 0 });
@@ -291,6 +354,9 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
           duration: 0.20,
           ease: 'power2.in',
         }, 2.05);
+
+        // Re-sync O metrics once webfont is settled right before the wordmark appears
+        tl.call(() => applyBaemonOMetrics(false), null, 2.10);
 
         // 2. Grand BABYMONSTER Wordmark enters center stage & stays clearly readable for ~0.9s
         if (baemonWordmarkRef.current) {
@@ -799,7 +865,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
           {/* Grand BABYMONSTER -> O Transformation Stage (z-45, dead center) */}
           <div
             ref={baemonWordmarkRef}
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-45 pointer-events-none select-none inline-flex items-center justify-center opacity-0 will-change-transform font-display font-black uppercase text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-[#E11D2E] dark:text-white whitespace-nowrap leading-none tracking-normal"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-45 pointer-events-none select-none inline-flex items-center justify-center opacity-0 will-change-transform font-display font-black uppercase text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-black dark:text-[#E11D2E] whitespace-nowrap leading-none tracking-normal"
             aria-label="BABYMONSTER"
           >
             {/* Top Subtitle Credit: "CONCEPT & THEME INSPIRED BY" */}
@@ -810,23 +876,23 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
               CONCEPT & THEME INSPIRED BY
             </div>
 
-            {/* Left Wing: "BABYM" with isolated glow */}
+            {/* Left Wing: "BABYM" */}
             <span
               ref={baemonLeftRef}
-              className="inline-block will-change-transform drop-shadow-[0_0_16px_rgba(225,29,46,0.35)] dark:drop-shadow-[0_0_24px_rgba(225,29,46,0.7)]"
+              className="inline-block will-change-transform"
             >
               BABYM
             </span>
 
             {/* Center Focal Point: The Baemon "O" Portal Icon */}
             <span
-              className="relative inline-flex items-center justify-center leading-none mx-0.5 sm:mx-1"
+              className="relative inline-flex items-center justify-center leading-none"
             >
               {/* Ghost 'O' sets 100% native font metrics (height, width, baseline, kerning) in normal layout flow */}
               <span ref={baemonGhostORef} className="invisible select-none" aria-hidden="true">O</span>
 
               {/* High-Resolution Portal Container: Rendered at FULL portal dimensions (w-[190px] sm:w-[250px] lg:w-[350px]) */}
-              {/* Eliminates raster stretch blur by animating from scale: ~0.174 up to 1.0 (never exceeding 1:1 pixel resolution!) */}
+              {/* Eliminates raster stretch blur by animating from exact glyph scale up to 1.0 (never exceeding 1:1 pixel resolution!) */}
               <div
                 ref={baemonCenterORef}
                 className="absolute top-1/2 left-1/2 w-[190px] h-[190px] sm:w-[250px] sm:h-[250px] lg:w-[350px] lg:h-[350px] flex items-center justify-center will-change-transform transform-gpu pointer-events-none"
@@ -861,10 +927,10 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
               </div>
             </span>
 
-            {/* Right Wing: "NSTER" with isolated glow */}
+            {/* Right Wing: "NSTER" */}
             <span
               ref={baemonRightRef}
-              className="inline-block will-change-transform drop-shadow-[0_0_16px_rgba(225,29,46,0.35)] dark:drop-shadow-[0_0_24px_rgba(225,29,46,0.7)]"
+              className="inline-block will-change-transform"
             >
               NSTER
             </span>

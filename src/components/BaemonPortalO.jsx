@@ -6,8 +6,8 @@ import React, { forwardRef } from 'react';
  * Signature BABYMONSTER-inspired split "O" portal emblem:
  * - Two geometric semi-donut halves (Left and Right) separated by a clean vertical slit
  * - Clean interior aperture opening directly into the Work Experience section
- * - Light Mode: Sleek Obsidian Graphite with clean accents
- * - Dark Mode: Iconic Radiant Crimson Red
+ * - Light Mode: Solid Obsidian Black (#000000)
+ * - Dark Mode: Iconic Radiant Crimson Red (#E11D2E)
  * - 100% Vector & GPU-safe: Uses SVG <g> groups for transforms to eliminate all pixelation artifacts
  */
 const BaemonPortalO = forwardRef(function BaemonPortalO(
