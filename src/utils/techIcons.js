@@ -19,6 +19,7 @@ const KNOWN_ICONS = {
   'python': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg',
   'java': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg',
   'kotlin': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/kotlin/kotlin-original.svg',
+  'json': 'https://cdn.simpleicons.org/json',
   'c': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/c/c-original.svg',
   'c++': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cplusplus/cplusplus-original.svg',
   'cpp': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cplusplus/cplusplus-original.svg',
@@ -122,7 +123,48 @@ const KNOWN_ICONS = {
   'figma': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/figma/figma-original.svg',
   'jira': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/jira/jira-original.svg',
   'nginx': 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nginx/nginx-original.svg',
+  'gemini api': 'https://cdn.simpleicons.org/googlegemini',
+  'gemini': 'https://cdn.simpleicons.org/googlegemini',
+  'google gemini': 'https://cdn.simpleicons.org/googlegemini',
 };
+
+const DARK_INVERT_ICONS = new Set([
+  'github',
+  'vercel',
+  'next',
+  'next.js',
+  'nextjs',
+  'symfony',
+  'three.js',
+  'threejs',
+  'express',
+  'express.js',
+  'flask',
+  'rust',
+  'json',
+]);
+
+const DARK_BRIGHTEN_ICONS = new Set(['odoo', 'cloudinary']);
+
+/**
+ * Returns true when a monochrome dark SVG icon should be inverted in dark mode.
+ */
+export function shouldInvertIconInDarkMode(name) {
+  if (!name || typeof name !== 'string') return false;
+  return DARK_INVERT_ICONS.has(name.trim().toLowerCase());
+}
+
+/**
+ * Returns Tailwind dark-mode filter classes so dark or low-contrast logos stay clearly visible.
+ */
+export function getIconDarkModeClass(name) {
+  if (!name || typeof name !== 'string') return '';
+  const key = name.trim().toLowerCase();
+  if (DARK_INVERT_ICONS.has(key)) return 'dark:invert';
+  if (key === 'django') return 'dark:invert dark:hue-rotate-180';
+  if (DARK_BRIGHTEN_ICONS.has(key)) return 'dark:brightness-150 dark:saturate-125';
+  return '';
+}
 
 /**
  * Resolves a technology name (e.g. "Laravel", "React.js", "Docker")

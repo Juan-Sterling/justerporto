@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getTechIconUrl } from '../../utils/techIcons';
+import { getTechIconUrl, getIconDarkModeClass } from '../../utils/techIcons';
 import { Terminal, ArrowUpRight } from 'lucide-react';
 
 export default function SkillBentoCard({
@@ -11,7 +11,7 @@ export default function SkillBentoCard({
 }) {
   const [imgError, setImgError] = useState(false);
   const iconUrl = getTechIconUrl(skill.name);
-  const isGithub = skill.name.toLowerCase() === 'github';
+  const darkModeIconClass = getIconDarkModeClass(skill.name);
 
   return (
     <div
@@ -48,9 +48,7 @@ export default function SkillBentoCard({
             <img
               src={iconUrl}
               alt=""
-              className={`w-full h-full object-contain transition-transform duration-300 group-hover:scale-105 ${
-                isGithub ? 'dark:invert' : ''
-              }`}
+              className={`w-full h-full object-contain transition-transform duration-300 group-hover:scale-105 ${darkModeIconClass}`}
               loading="lazy"
               onError={() => setImgError(true)}
             />

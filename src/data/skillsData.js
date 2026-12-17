@@ -1,6 +1,6 @@
 /**
  * Skills & Technical Capabilities Data Model
- * Organizes Juan's 40 technical capabilities into 4 core architecture categories
+ * Organizes Juan's 44 technical capabilities into 4 core architecture categories
  * with stack roles and categorized metadata.
  */
 
@@ -99,6 +99,12 @@ export const SKILLS_DATA = [
     category: 'frontend',
     role: 'Client-side scripting, event handling & AJAX integrations in legacy architectures.',
   },
+  {
+    id: 'threejs',
+    name: 'Three.js',
+    category: 'frontend',
+    role: 'WebGL 3D scene rendering, interactive geometry, shaders & hardware-accelerated browser graphics.',
+  },
 
   // ================= BACKEND =================
   {
@@ -166,6 +172,12 @@ export const SKILLS_DATA = [
     name: 'Flutter',
     category: 'backend',
     role: 'Cross-platform native mobile application framework for iOS and Android with single codebase.',
+  },
+  {
+    id: 'react-native',
+    name: 'React Native',
+    category: 'backend',
+    role: 'Cross-platform Android and iOS mobile app development using React and native device APIs.',
   },
 
   // ================= DATABASE =================
@@ -284,5 +296,11 @@ export const SKILLS_DATA = [
     name: 'Cloudflare R2',
     category: 'tools',
     role: 'S3-compatible distributed object storage with zero egress fees, used for high-performance media delivery and asset caching.',
+  },
+  {
+    id: 'gemini-api',
+    name: 'Gemini API',
+    category: 'tools',
+    role: 'Google generative AI API integration for conversational agents, structured outputs, and intelligent app workflows.',
   },
 ];

@@ -1,15 +1,9 @@
 <svg viewBox="0 0 128 128" width="128" height="128" xmlns="http://www.w3.org/2000/svg">
   <style>
-    @media (prefers-color-scheme: dark) {
-      .aws-letter { fill: #FFFFFF !important; stroke: none !important; }
-    }
-    @media (prefers-color-scheme: light) {
-      .aws-letter { fill: #232F3E !important; stroke: none !important; }
-    }
     .aws-letter {
       fill: #FFFFFF;
       stroke: #232F3E;
-      stroke-width: 1.2px;
+      stroke-width: 2.2px;
       paint-order: stroke fill;
     }
   </style>

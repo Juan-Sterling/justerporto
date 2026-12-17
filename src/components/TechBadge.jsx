@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { getTechIconUrl } from '../utils/techIcons';
+import { getTechIconUrl, getIconDarkModeClass } from '../utils/techIcons';
 import { useSkillModal } from '../context/SkillModalContext';
 
 export { getTechIconUrl };
@@ -10,7 +10,7 @@ export default function TechBadge({ name, size = 'default' }) {
   const [imgError, setImgError] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const iconUrl = getTechIconUrl(name);
-  const isGithub = name.toLowerCase() === 'github';
+  const darkModeIconClass = getIconDarkModeClass(name);
 
   const containerSize = size === 'sm' ? 'w-7 h-7' : 'w-8 h-8';
   const iconSize = size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4 sm:w-4.5 sm:h-4.5';
@@ -56,7 +56,7 @@ export default function TechBadge({ name, size = 'default' }) {
             alt={name}
             className={`${iconSize} object-contain transition-transform duration-200 ${
               isHovered ? 'scale-110' : ''
-            } ${isGithub ? 'dark:invert' : ''}`}
+            } ${darkModeIconClass}`}
             loading="lazy"
             onError={() => setImgError(true)}
           />

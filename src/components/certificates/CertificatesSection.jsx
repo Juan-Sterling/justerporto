@@ -286,7 +286,7 @@ export default function CertificatesSection() {
       {/* Section Header */}
       <div
         ref={headerRef}
-        className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-10 will-change-transform"
+        className="mb-6 sm:mb-10 will-change-transform"
       >
         <div
           style={{
@@ -302,19 +302,6 @@ export default function CertificatesSection() {
           <p className="text-xs sm:text-sm text-[#71717A] dark:text-[#A1A1AA] max-w-2xl leading-relaxed mt-1">
             A collection of certificates and honors that I have earned throughout my journey.
           </p>
-        </div>
-
-        <div
-          style={{
-            opacity: isHeaderInView ? 1 : 0,
-            transform: isHeaderInView ? 'translateY(0)' : 'translateY(16px)',
-            transition: 'opacity 600ms cubic-bezier(0.16, 1, 0.3, 1) 80ms, transform 600ms cubic-bezier(0.16, 1, 0.3, 1) 80ms',
-          }}
-          className="flex items-center gap-2 text-xs font-mono text-[#71717A] dark:text-[#A1A1AA]"
-        >
-          <span>{formatIndex(certificates.length)} CREDENTIALS</span>
-          <span aria-hidden="true">·</span>
-          <span className="text-[#E11D2E]">Scroll to stack</span>
         </div>
       </div>
 

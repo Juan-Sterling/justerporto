@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { SKILL_CATEGORIES, SKILLS_DATA } from '../data/skillsData';
-import { getTechIconUrl } from '../utils/techIcons';
+import { getTechIconUrl, getIconDarkModeClass } from '../utils/techIcons';
 import { X, Sparkles } from 'lucide-react';
 
 const SkillModalContext = createContext({
@@ -100,6 +100,12 @@ const KNOWN_EXTRA_SKILLS = {
     name: 'Cloudflare R2',
     category: 'tools',
     role: 'S3-compatible distributed object storage with zero egress fees, used for high-performance media delivery and asset caching.',
+  },
+  'gemini': {
+    id: 'gemini-api',
+    name: 'Gemini API',
+    category: 'tools',
+    role: 'Google generative AI API integration for conversational agents, structured outputs, and intelligent app workflows.',
   },
 };
 
@@ -264,9 +270,7 @@ export function SkillModalProvider({ children }) {
                         src={getTechIconUrl(activeSkill.name)}
                         alt=""
                         onError={() => setImgError(true)}
-                        className={`w-full h-full object-contain ${
-                          activeSkill.name.toLowerCase() === 'github' ? 'dark:invert' : ''
-                        }`}
+                        className={`w-full h-full object-contain ${getIconDarkModeClass(activeSkill.name)}`}
                       />
                     ) : (
                       <Sparkles className="w-5 h-5 text-[#E11D2E]" />

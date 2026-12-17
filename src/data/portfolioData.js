@@ -136,6 +136,9 @@ export const portfolioData = {
     "Cloudflare R2",
     "Firebase",
     "AWS",
+    "Three.js",
+    "React Native",
+    "Gemini API",
   ],
 
   experience: [
@@ -243,19 +246,50 @@ export const portfolioData = {
       title: "FPS Aim Training",
       period: "2026",
       description: "As a fan of FPS games such as Valorant and Counter-Strike, I created a simple web-based aim trainer to practice and improve my aiming skills in FPS games.",
-      technologies: ["HTML", "CSS", "JavaScript", "Netlify"],
+      technologies: ["Next.js", "React.js", "TypeScript", "Three.js", "Tailwind CSS", "Netlify"],
       liveUrl: "https://aimtrainbyjuster.netlify.app/",
       githubUrl: "",
-      image: "https://res.cloudinary.com/og1jrvy3/image/upload/v1791909681/6c2e6015-bccf-4abd-ad49-1597361fbaa0.png",
+      image: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-17%20235323.png",
       details: {
         overview: "As a fan of FPS games such as Valorant and Counter-Strike, I created a simple web-based aim trainer to practice and improve my aiming skills in FPS games.",
         timeline: "2026",
         gallery: [
           {
-            url: "https://res.cloudinary.com/og1jrvy3/image/upload/v1791909681/6c2e6015-bccf-4abd-ad49-1597361fbaa0.png",
+            url: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-17%20235323.png",
             caption: "Target Arena & Scoreboard",
             description: "",
           },
+        ],
+      },
+    },
+    {
+      title: "NOVA Personal AI Agent",
+      period: "2026",
+      description: "An Android-first personal assistant app combining a conversational AI agent, passive QRIS expense tracking, subscription reminders, task scheduling, and offline-first Firestore sync.",
+      technologies: [
+        "React Native",
+        "TypeScript",
+        "Next.js",
+        "Vercel",
+        "Gemini API",
+        "Firebase",
+      ],
+      liveUrl: "",
+      githubUrl: "https://github.com/Juan-Sterling/sususupernova",
+      image: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-18%20003105.png",
+      details: {
+        overview:
+          "An Android-first personal assistant app combining a conversational AI agent, passive QRIS expense tracking, subscription reminders, task scheduling, and offline-first Firestore sync.",
+        timeline: "2026",
+        gallery: [
+
+          {
+            url: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-18%20003105.png",
+            caption: "Daily Dashboard & Budget Gauge",
+            description:
+              "Monthly spending progress ring, upcoming 7-day subscription totals, interactive task checklist, and offline quick-add support.",
+          },
+
         ],
       },
     },
@@ -266,13 +300,13 @@ export const portfolioData = {
       technologies: ["HTML", "JavaScript", "Three.js", "JSON"],
       liveUrl: "https://github.com/kevinlau2102/tubes-grafkom",
       githubUrl: "https://github.com/kevinlau2102/tubes-grafkom",
-      image: "",
+      image: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-18%20012907.png",
       details: {
         overview: "Developed a football penalty shootout game as a final course project in collaboration with a teammate, using Three.js to create an interactive 3D gaming experience.",
         timeline: "2022 — 2023",
         gallery: [
           {
-            url: "",
+            url: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-18%20012907.png",
             caption: "3D Stadium & Penalty Spot",
             description: "Perspective from the penalty taker showing 3D goalpost, stadium environment, and goalkeeper model.",
           },
@@ -286,13 +320,13 @@ export const portfolioData = {
       technologies: ["Kotlin", "Firebase", "Figma"],
       liveUrl: "https://github.com/MichaelMathew/UAS_Mobile",
       githubUrl: "https://github.com/MichaelMathew/UAS_Mobile",
-      image: "",
+      image: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-18%20014524.png",
       details: {
         overview: "Developed an Android application called UrGalon as a final course project in collaboration with a teammate, using Kotlin. The application allows users to find nearby water refill depots and place orders for purchasing or refilling water gallons.",
         timeline: "2022 — 2023",
         gallery: [
           {
-            url: "",
+            url: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-18%20014524.png",
             caption: "UrGalon Depot Finder & Order Flow",
             description: "Mobile user interface showcasing nearby water refill station listings and direct order submission.",
           },
@@ -305,14 +339,14 @@ export const portfolioData = {
       description: "Developed a mobile ticketing application as a final course project using Dart and Flutter. The application enables users to explore currently showing and upcoming movies, check available showtimes and cinemas, and purchase tickets for their preferred movie, schedule, and cinema.",
       technologies: ["Dart", "Flutter", "Firebase", "Figma"],
       liveUrl: "",
-      githubUrl: "",
-      image: "",
+      githubUrl: "https://github.com/Juan-Sterling/uas_flutter_juan_2022",
+      image: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-18%20021811.png",
       details: {
         overview: "Developed a mobile ticketing application as a final course project using Dart and Flutter. The application enables users to explore currently showing and upcoming movies, check available showtimes and cinemas, and purchase tickets for their preferred movie, schedule, and cinema.",
         timeline: "2022 — 2023",
         gallery: [
           {
-            url: "",
+            url: "https://cdn.justermp.my.id/justerporto/Screenshot%202026-12-18%20021811.png",
             caption: "Movie Catalog & Cinema Schedule",
             description: "Browse now playing movies with synopsis, ratings, and theater showtime schedules.",
           },
