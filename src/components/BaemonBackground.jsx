@@ -24,9 +24,13 @@ const SHARD_COLORS = {
 export default function BaemonBackground({ paused = false }) {
   const canvasRef = useRef(null);
   const pausedRef = useRef(paused);
+  const resumeLoopRef = useRef(null);
 
   useEffect(() => {
     pausedRef.current = paused;
+    if (!paused) {
+      resumeLoopRef.current?.();
+    }
   }, [paused]);
 
   useEffect(() => {
@@ -226,14 +230,8 @@ export default function BaemonBackground({ paused = false }) {
     let time = 0;
 
     const render = (now) => {
-      if (!isVisible) {
+      if (!isVisible || pausedRef.current) {
         animFrameId = null;
-        return;
-      }
-
-      if (pausedRef.current) {
-        lastTime = now;
-        animFrameId = requestAnimationFrame(render);
         return;
       }
 
@@ -325,10 +323,19 @@ export default function BaemonBackground({ paused = false }) {
       animFrameId = requestAnimationFrame(render);
     };
 
-    // Kick off animation loop
-    animFrameId = requestAnimationFrame(render);
+    const startLoopIfActive = () => {
+      if (isVisible && !pausedRef.current && !animFrameId) {
+        lastTime = performance.now();
+        animFrameId = requestAnimationFrame(render);
+      }
+    };
+    resumeLoopRef.current = startLoopIfActive;
+
+    // Kick off animation loop only if not paused
+    startLoopIfActive();
 
     return () => {
+      resumeLoopRef.current = null;
       if (animFrameId) cancelAnimationFrame(animFrameId);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);

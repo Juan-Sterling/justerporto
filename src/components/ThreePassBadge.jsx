@@ -669,23 +669,16 @@ export default function ThreePassBadge({ passDetails, isDark }) {
     renderer.compile(scene, camera);
     renderer.render(scene, camera);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const isIntersecting = entries[0]?.isIntersecting ?? false;
-        threeRef.current.isVisible = isIntersecting;
-      },
-      { threshold: 0.05 }
-    );
-    observer.observe(container);
-
-    // 9. Animation & Render Loop
     let clock = new THREE.Clock();
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
     const animate = () => {
-      threeRef.current.animationFrameId = requestAnimationFrame(animate);
+      if (!threeRef.current.isVisible) {
+        threeRef.current.animationFrameId = null;
+        return;
+      }
 
-      if (!threeRef.current.isVisible) return;
+      threeRef.current.animationFrameId = requestAnimationFrame(animate);
 
       const elapsedTime = clock.getElapsedTime();
       const state = threeRef.current;
@@ -706,7 +699,17 @@ export default function ThreePassBadge({ passDetails, isDark }) {
       renderer.render(scene, camera);
     };
 
-    animate();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const isIntersecting = entries[0]?.isIntersecting ?? false;
+        threeRef.current.isVisible = isIntersecting;
+        if (isIntersecting && !threeRef.current.animationFrameId) {
+          animate();
+        }
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(container);
 
     // 10. Resize Observer
     const resizeObserver = new ResizeObserver(() => {

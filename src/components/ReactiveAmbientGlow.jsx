@@ -130,16 +130,16 @@ export default function ReactiveAmbientGlow() {
       className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none"
       aria-hidden="true"
     >
-      {/* Primary Reactive Radial Glow Orb (Pure GPU radial gradient shader, 0 runtime convolution lag) */}
+      {/* Primary Reactive Radial Glow Orb (Pure GPU radial gradient shader, 0 runtime blur/convolution lag) */}
       <div
         ref={primaryOrbRef}
-        className="absolute w-[22rem] sm:w-[36rem] h-[22rem] sm:h-[36rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(225,29,46,0.12)_0%,rgba(225,29,46,0.05)_45%,transparent_70%)] dark:bg-[radial-gradient(circle_at_center,rgba(225,29,46,0.22)_0%,rgba(225,29,46,0.08)_50%,transparent_70%)] blur-md sm:blur-xl will-change-transform transform-gpu"
+        className="absolute w-[24rem] sm:w-[40rem] h-[24rem] sm:h-[40rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(225,29,46,0.12)_0%,rgba(225,29,46,0.05)_45%,transparent_70%)] dark:bg-[radial-gradient(circle_at_center,rgba(225,29,46,0.22)_0%,rgba(225,29,46,0.08)_50%,transparent_70%)] will-change-transform transform-gpu"
       />
 
       {/* Secondary Soft Rim Accent Orb (Hidden on mobile to save GPU fill rate) */}
       <div
         ref={secondaryOrbRef}
-        className="absolute hidden sm:block w-56 sm:w-80 h-56 sm:h-80 rounded-full bg-[radial-gradient(circle_at_center,rgba(255,77,94,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(circle_at_center,rgba(255,77,94,0.15)_0%,transparent_70%)] blur-sm sm:blur-lg will-change-transform transform-gpu"
+        className="absolute hidden sm:block w-64 sm:w-96 h-64 sm:h-96 rounded-full bg-[radial-gradient(circle_at_center,rgba(255,77,94,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(circle_at_center,rgba(255,77,94,0.15)_0%,transparent_70%)] will-change-transform transform-gpu"
       />
     </div>
   );

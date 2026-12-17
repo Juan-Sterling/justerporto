@@ -16,12 +16,16 @@ export default function Experience() {
 
   const timelineContainerRef = useRef(null);
   const timelineLaserRef = useRef(null);
+  const prevExpandedRef = useRef(isExpanded);
 
   // GSAP ScrollTrigger Laser Beam that progresses through the work history
   useEffect(() => {
     const container = timelineContainerRef.current;
     const laser = timelineLaserRef.current;
     if (!container || !laser) return;
+
+    const expandedChanged = prevExpandedRef.current !== isExpanded;
+    prevExpandedRef.current = isExpanded;
 
     // Real-time synchronization: Checks if the laser tip has physically touched/passed each node
     const checkNodes = () => {
@@ -72,15 +76,17 @@ export default function Experience() {
 
     const initTimer = setTimeout(checkNodes, 80);
 
-    // Refresh ScrollTrigger to account for expandable container height changes
-    const timer = setTimeout(() => {
-      ScrollTrigger.refresh();
-      checkNodes();
-    }, 720);
+    // Only force ScrollTrigger.refresh() after user toggles Show More / Show Less
+    const timer = expandedChanged
+      ? setTimeout(() => {
+          ScrollTrigger.refresh();
+          checkNodes();
+        }, 720)
+      : null;
 
     return () => {
       clearTimeout(initTimer);
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       ctx.revert();
     };
   }, [isExpanded]);

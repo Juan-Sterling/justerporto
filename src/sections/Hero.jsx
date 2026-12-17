@@ -17,13 +17,14 @@ const ROLE_WORDS = [
 /**
  * Isolated typewriter component so 40-90ms character ticks never re-render Hero or TaglineBlock.
  */
-function RoleTypewriter({ roleRef }) {
+function RoleTypewriter({ roleRef, active = true }) {
   const [roleIndex, setRoleIndex] = useState(0);
   const [charIndex, setCharIndex] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
 
   useEffect(() => {
+    if (!active) return undefined;
     const currentWord = ROLE_WORDS[roleIndex];
     let timer;
 
@@ -60,7 +61,7 @@ function RoleTypewriter({ roleRef }) {
     }
 
     return () => clearTimeout(timer);
-  }, [charIndex, isDeleting, isWaiting, roleIndex]);
+  }, [active, charIndex, isDeleting, isWaiting, roleIndex]);
 
   const displayedRole = ROLE_WORDS[roleIndex].slice(0, charIndex);
 
@@ -965,7 +966,7 @@ export default function Hero({
                     </h1>
 
                     {/* Dynamic Role with Typewriter & Blinking Caret */}
-                    <RoleTypewriter roleRef={roleRef} />
+                    <RoleTypewriter roleRef={roleRef} active={!welcomeActive && !isHeroPrimed} />
                   </div>
                 </div>
               </div>

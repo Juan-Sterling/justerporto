@@ -8,5 +8,27 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
+              name: 'vendor-animation',
+              test: /node_modules[\\/](gsap|motion|framer-motion|lenis)[\\/]/,
+            },
+            {
+              name: 'vendor-three',
+              test: /node_modules[\\/](three|qrcode)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
 })
 

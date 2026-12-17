@@ -53,11 +53,18 @@ function BelowFoldScrollSync() {
       lastHeight = document.body.scrollHeight;
     };
 
-    const rafId = window.requestAnimationFrame(syncScrollTriggers);
+    const scheduleSync = (delay = 140) => {
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(syncScrollTriggers, delay);
+    };
 
-    if (document.fonts?.ready) {
+    const rafId = window.requestAnimationFrame(() => {
+      scheduleSync(60);
+    });
+
+    if (document.fonts?.ready && document.fonts.status !== 'loaded') {
       document.fonts.ready.then(() => {
-        syncScrollTriggers();
+        scheduleSync(80);
       });
     }
 
@@ -66,8 +73,7 @@ function BelowFoldScrollSync() {
       resizeObserver = new ResizeObserver(() => {
         const nextHeight = document.body.scrollHeight;
         if (Math.abs(nextHeight - lastHeight) < 4) return;
-        if (debounceTimer) window.clearTimeout(debounceTimer);
-        debounceTimer = window.setTimeout(syncScrollTriggers, 160);
+        scheduleSync(180);
       });
       resizeObserver.observe(document.body);
     }
@@ -109,6 +115,7 @@ export default function App() {
   const [belowFoldReady, setBelowFoldReady] = useState(false);
   const [heavyWarmReady, setHeavyWarmReady] = useState(false);
   const completeWarmTimerRef = useRef(null);
+  const belowFoldRafRef = useRef(null);
 
   // Mode animasi exit BABYMONSTER yang aktif: 'sheesh' (Diagonal Laser Claw Slash & Split Wipe)
   const exitMode = 'sheesh';
@@ -219,12 +226,20 @@ export default function App() {
   }, []);
 
   const handleComplete = useCallback(() => {
-    setBelowFoldReady(true);
     setShowWelcome(false);
     if (window.__lenis) {
       window.__lenis.resize();
       window.__lenis.start();
     }
+    if (belowFoldRafRef.current) {
+      window.cancelAnimationFrame(belowFoldRafRef.current);
+    }
+    // Mount below-the-fold sections right after WelcomeScreen unmounts (not while it animates)
+    belowFoldRafRef.current = window.requestAnimationFrame(() => {
+      startTransition(() => {
+        setBelowFoldReady(true);
+      });
+    });
     if (completeWarmTimerRef.current) {
       window.clearTimeout(completeWarmTimerRef.current);
     }
@@ -237,6 +252,9 @@ export default function App() {
 
   useEffect(() => {
     return () => {
+      if (belowFoldRafRef.current) {
+        window.cancelAnimationFrame(belowFoldRafRef.current);
+      }
       if (completeWarmTimerRef.current) {
         window.clearTimeout(completeWarmTimerRef.current);
       }
@@ -418,13 +436,15 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [currentRoute]);
 
-  // Prefetch and pre-mount below-the-fold sections behind WelcomeScreen
-  // so document height and ScrollTrigger pin spacers settle before WelcomeScreen exits.
+  // Quietly prefetch below-the-fold JS chunks during idle time while WelcomeScreen plays,
+  // without mounting their DOM or creating pinned ScrollTriggers until WelcomeScreen completes.
   useEffect(() => {
     if (currentRoute !== '/' || belowFoldReady) return;
 
     let cancelled = false;
-    const timer = window.setTimeout(() => {
+    let idleId = null;
+    const prefetchAll = () => {
+      if (cancelled) return;
       Promise.all([
         loadAbout(),
         loadSevenMemberSlitTransition(),
@@ -436,22 +456,28 @@ export default function App() {
         loadEncoreDiagonalShutterTransition(),
         loadContact(),
         loadFooter(),
-      ]).then(() => {
-        if (cancelled) return;
-        startTransition(() => {
-          setBelowFoldReady(true);
-        });
-      });
-    }, 250);
+      ]);
+    };
+
+    const timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(prefetchAll, { timeout: 2200 });
+      } else {
+        prefetchAll();
+      }
+    }, 900);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      if (idleId && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
     };
   }, [currentRoute, belowFoldReady]);
 
   const isSideProfile = currentRoute === '/sideprofile';
-  const showBelowFoldSections = belowFoldReady || !showWelcome;
+  const showBelowFoldSections = belowFoldReady;
 
   // Synchronize route class on document.documentElement for route-specific palette styling (Scrollbars, accents)
   useEffect(() => {

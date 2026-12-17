@@ -172,9 +172,9 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
       // 1. Initial State Setup (All Modes)
       // ------------------------------------------
       gsap.set('.welcome-emblem', { scale: 0, rotation: -25, opacity: 0 });
-      gsap.set('.welcome-laser', { width: '0%' });
+      gsap.set('.welcome-laser', { scaleX: 0, transformOrigin: 'left center', force3D: true });
       gsap.set('.welcome-dev-word', { maxWidth: '0px', opacity: 0, scale: 0.9, overflow: 'hidden' });
-      gsap.set('.welcome-progress-bar', { width: '0%' });
+      gsap.set('.welcome-progress-bar', { scaleX: 0, transformOrigin: 'left center', force3D: true });
       gsap.set(flashRef.current, { opacity: 0 });
       gsap.set(flareRef.current, { scale: 0.4, opacity: 0 });
 
@@ -215,7 +215,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
       if (exitMode === 'sheesh') {
         if (slashSvgRef.current) {
           gsap.set(slashSvgRef.current, { opacity: 0 });
-          gsap.set([slashMainRef.current, clawTopRef.current, clawBottomRef.current], {
+          gsap.set('.welcome-slash-path', {
             strokeDasharray: 1400,
             strokeDashoffset: 1400,
           });
@@ -254,17 +254,24 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
       // 3. Progress Counter (0% to 100%)
       // ------------------------------------------
       const progressObj = { value: 0 };
-      const progressBars = containerRef.current?.querySelectorAll('.welcome-progress-bar');
+      let lastRounded = -1;
       const progressTexts = containerRef.current?.querySelectorAll('.welcome-progress-text');
       const greetingEls = containerRef.current?.querySelectorAll('.welcome-greeting-text');
+      tl.to('.welcome-progress-bar', {
+        scaleX: 1,
+        duration: 1.95,
+        ease: 'power2.inOut',
+      }, 0.1);
       tl.to(progressObj, {
         value: 100,
         duration: 1.95,
         ease: 'power2.inOut',
         onUpdate: () => {
           const rounded = Math.round(progressObj.value);
-          if (progressBars) progressBars.forEach(b => { b.style.width = `${rounded}%`; });
-          if (progressTexts) progressTexts.forEach(t => { t.textContent = `${rounded}%`; });
+          if (rounded !== lastRounded) {
+            lastRounded = rounded;
+            if (progressTexts) progressTexts.forEach(t => { t.textContent = `${rounded}%`; });
+          }
         },
       }, 0.1);
 
@@ -272,7 +279,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
       // 4. Strikethrough laser draw on "MONSTER"
       // ------------------------------------------
       tl.to('.welcome-laser', {
-        width: '100%',
+        scaleX: 1,
         duration: 0.6,
         ease: 'power2.inOut',
       }, 0.75);
@@ -443,8 +450,8 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
         }
 
         // 3-Claw Laser lines draw across diagonally with blazing GPU strokes
-        if (slashMainRef.current && clawTopRef.current && clawBottomRef.current) {
-          tl.to([slashMainRef.current, clawTopRef.current, clawBottomRef.current], {
+        if (slashSvgRef.current) {
+          tl.to('.welcome-slash-path', {
             strokeDashoffset: 0,
             duration: 0.18,
             ease: 'power4.inOut',
@@ -692,12 +699,123 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
     };
   }, [exitMode]);
 
+  // Center stage greeting & progress block (rendered once in sheesh mode, or inside panels for split modes)
+  const renderCenterStage = (panelId, options = {}) => (
+    <div className="welcome-center-stage relative z-10 my-auto flex flex-col items-center justify-center text-center px-4 will-change-transform">
+      {/* Devil Horns Crown Motif + Monogram */}
+      <div
+        ref={options.isDrip ? dripEmblemRef : null}
+        className="welcome-emblem relative mb-5 flex flex-col items-center will-change-transform"
+      >
+        {/* Stylized Devil Horns (Iconic BABYMONSTER Motif) */}
+        <div className="flex items-center justify-between w-16 -mb-1 px-1 text-[#E11D2E] filter drop-shadow-[0_0_8px_rgba(225,29,46,0.5)] dark:drop-shadow-[0_0_12px_rgba(225,29,46,0.9)]">
+          <svg className="w-6 h-6 -rotate-12 transform" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C9 7 4 14 3 22C7 19 11 15 12 2Z" />
+          </svg>
+          <svg className="w-6 h-6 rotate-12 transform scale-x-[-1]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C9 7 4 14 3 22C7 19 11 15 12 2Z" />
+          </svg>
+        </div>
+
+        {/* Badge Container */}
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#090909] border border-[#E11D2E]/40 dark:border-[#E11D2E]/50 shadow-xl shadow-[#E11D2E]/15 dark:shadow-2xl dark:shadow-[#E11D2E]/30 relative group">
+          <div className="absolute inset-0 rounded-2xl bg-[#E11D2E]/10 dark:bg-[#E11D2E]/20 pointer-events-none" />
+          <Code2 className="w-8 h-8 text-[#E11D2E] relative z-10" />
+        </div>
+      </div>
+
+      {/* Dynamic Multilingual Greeting Headline (EN -> KR -> JP) with Red Glow */}
+      <div className={`min-h-[5.5rem] sm:min-h-[7.5rem] md:min-h-[9rem] lg:min-h-[11rem] flex items-center justify-center py-2 sm:py-3 ${options.isDrip ? 'drip-collapse' : ''}`}>
+        <p
+          className="welcome-greeting-text font-display text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold tracking-tight text-[#09090B] dark:text-white [text-shadow:0_0_25px_rgba(225,29,46,0.3)] dark:[text-shadow:0_0_35px_rgba(225,29,46,0.6)] select-none will-change-transform leading-[1.15] pt-1 sm:pt-2"
+        >
+          {initialGreeting}
+        </p>
+      </div>
+
+      {/* Catchphrase Homage: "BABY, I'M A MONSTER -> DEVELOPER" */}
+      <div className={`mt-2.5 flex items-center justify-center font-mono text-[11px] sm:text-sm md:text-base select-none max-w-full px-1 ${options.isDrip ? 'drip-collapse' : ''}`}>
+        {/* Opening Quote */}
+        <span className="text-[#E11D2E] font-bold text-sm sm:text-base select-none">"</span>
+
+        {/* Intro Text */}
+        <span className="tracking-wider sm:tracking-widest uppercase font-bold text-[#09090B] dark:text-white ml-0.5 sm:ml-1">
+          BABY, I'M A
+        </span>
+
+        {/* MONSTER word: starts white, dims to gray with GSAP */}
+        <span className="relative inline-flex items-center px-1 font-bold uppercase tracking-wider sm:tracking-widest">
+          <span className="welcome-monster text-[#09090B] dark:text-white transition-colors duration-300">
+            MONSTER
+          </span>
+          {/* Animated Red Strikethrough Line (GSAP drawn laser via GPU scaleX) */}
+          <span
+            className="welcome-laser w-full absolute left-0 h-[2px] sm:h-[2.5px] bg-[#E11D2E] rounded-full shadow-[0_0_8px_rgba(225,29,46,0.9)] will-change-transform"
+            style={{ top: '50%', transform: 'translateY(-50%) scaleX(0)', transformOrigin: 'left center' }}
+            aria-hidden="true"
+          />
+        </span>
+
+        {/* Smoothly expanding DEVELOPER Word */}
+        <span className="welcome-dev-word inline-flex items-center overflow-hidden py-3 -my-3 pr-3 -mr-3 will-change-transform">
+          <span className="pl-0.5 sm:pl-1.5 tracking-wider sm:tracking-widest uppercase font-extrabold text-[#E11D2E] whitespace-nowrap [text-shadow:0_0_5px_rgba(225,29,46,0.75),0_0_12px_rgba(225,29,46,0.45)]">
+            DEVELOPER
+          </span>
+        </span>
+
+        {/* Closing Quote */}
+        <span className="text-[#E11D2E] font-bold text-sm sm:text-base select-none">"</span>
+      </div>
+
+      {/* 7-Member Pulsing Equalizer Bars (Homage to 7 Members) */}
+      <div className={`flex items-center justify-center gap-1.5 h-6 my-4 ${options.isDrip ? 'drip-collapse' : ''}`} title="7 Members Equalizer">
+        {[45, 80, 100, 65, 90, 55, 85].map((height, i) => (
+          <span
+            key={`${panelId}-eq-${i}`}
+            className="w-1 bg-gradient-to-t from-[#E11D2E] to-[#FF4D5E] rounded-full animate-pulse shadow-[0_0_6px_rgba(225,29,46,0.4)] dark:shadow-[0_0_8px_rgba(225,29,46,0.9)]"
+            style={{
+              height: `${height}%`,
+              animationDuration: `${0.6 + (i % 4) * 0.18}s`,
+              animationDelay: `${i * 0.08}s`,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Portfolio Title: Juan Sterling — Personal Portfolio */}
+      <div className={`flex flex-col items-center justify-center text-center ${options.isDrip ? 'drip-collapse' : ''}`}>
+        <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-[#09090B] dark:text-white leading-tight drop-shadow-sm">
+          Juan Sterling
+        </h2>
+        <div className="flex items-center justify-center gap-2 mt-1 select-none">
+          <span className="h-[1.5px] w-5 sm:w-7 bg-gradient-to-r from-transparent to-[#E11D2E]" aria-hidden="true" />
+          <p className="font-mono text-xs sm:text-sm tracking-[0.22em] uppercase font-bold text-[#E11D2E]">
+            Personal Portfolio
+          </p>
+          <span className="h-[1.5px] w-5 sm:w-7 bg-gradient-to-l from-transparent to-[#E11D2E]" aria-hidden="true" />
+        </div>
+      </div>
+
+      {/* Laser Loading Bar (Batter Up Theme) */}
+      <div className={`mt-8 w-full max-w-sm sm:max-w-md space-y-2.5 ${options.isDrip ? 'drip-collapse' : ''}`}>
+        <div className="w-full h-2 sm:h-2.5 bg-[#E4E4E7] dark:bg-[#1F1F23] rounded-full overflow-hidden relative p-[1px] border border-[#E4E4E7] dark:border-[#2A2A2A]">
+          <div className="welcome-progress-bar w-full h-full origin-left rounded-full bg-gradient-to-r from-[#E11D2E] via-[#FF3B4D] to-[#FF4D5E] shadow-[0_0_12px_rgba(225,29,46,0.6)] dark:shadow-[0_0_16px_rgba(225,29,46,0.95)] will-change-transform" />
+        </div>
+
+        <div className="flex items-center justify-between text-xs font-mono text-[#71717A] dark:text-[#A1A1AA]">
+          <span className="tracking-wider font-medium">BATTER UP // LOADING</span>
+          <span className="welcome-progress-text text-[#09090B] dark:text-white font-bold">0%</span>
+        </div>
+      </div>
+    </div>
+  );
+
   // Reusable visual layout rendered inside the cut panels
   const renderPanelContent = (panelId, options = {}) => (
     <div className="w-full h-full flex flex-col justify-between p-4 sm:p-12 select-none relative">
-      {/* 1. Ambient Crimson Glow */}
+      {/* 1. Ambient Crimson Glow (Pure radial gradient, zero runtime blur filter) */}
       <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 sm:w-[32rem] h-72 sm:h-[32rem] bg-[#E11D2E]/10 dark:bg-[#E11D2E]/18 rounded-full blur-[60px] sm:blur-[90px] pointer-events-none"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[26rem] sm:w-[44rem] h-[26rem] sm:h-[44rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(225,29,46,0.12)_0%,rgba(225,29,46,0.04)_45%,transparent_70%)] dark:bg-[radial-gradient(circle_at_center,rgba(225,29,46,0.22)_0%,rgba(225,29,46,0.07)_45%,transparent_70%)] pointer-events-none"
         aria-hidden="true"
       />
 
@@ -715,113 +833,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
       </div>
 
       {/* 3. Centerpiece: BABYMONSTER Inspired Welcome Stage */}
-      <div className="welcome-center-stage relative z-10 my-auto flex flex-col items-center justify-center text-center px-4 will-change-transform">
-        {/* Devil Horns Crown Motif + Monogram */}
-        <div
-          ref={options.isDrip ? dripEmblemRef : null}
-          className="welcome-emblem relative mb-5 flex flex-col items-center will-change-transform"
-        >
-          {/* Stylized Devil Horns (Iconic BABYMONSTER Motif) */}
-          <div className="flex items-center justify-between w-16 -mb-1 px-1 text-[#E11D2E] filter drop-shadow-[0_0_8px_rgba(225,29,46,0.5)] dark:drop-shadow-[0_0_12px_rgba(225,29,46,0.9)]">
-            <svg className="w-6 h-6 -rotate-12 transform" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C9 7 4 14 3 22C7 19 11 15 12 2Z" />
-            </svg>
-            <svg className="w-6 h-6 rotate-12 transform scale-x-[-1]" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C9 7 4 14 3 22C7 19 11 15 12 2Z" />
-            </svg>
-          </div>
-
-          {/* Badge Container */}
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#090909] border border-[#E11D2E]/40 dark:border-[#E11D2E]/50 shadow-xl shadow-[#E11D2E]/15 dark:shadow-2xl dark:shadow-[#E11D2E]/30 relative group">
-            <div className="absolute inset-0 rounded-2xl bg-[#E11D2E]/10 dark:bg-[#E11D2E]/20 blur-md pointer-events-none animate-pulse" />
-            <Code2 className="w-8 h-8 text-[#E11D2E] relative z-10" />
-          </div>
-        </div>
-
-        {/* Dynamic Multilingual Greeting Headline (EN -> KR -> JP) with Red Glow */}
-        <div className={`min-h-[5.5rem] sm:min-h-[7.5rem] md:min-h-[9rem] lg:min-h-[11rem] flex items-center justify-center py-2 sm:py-3 ${options.isDrip ? 'drip-collapse' : ''}`}>
-          <p
-            className="welcome-greeting-text font-display text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold tracking-tight text-[#09090B] dark:text-white drop-shadow-[0_0_25px_rgba(225,29,46,0.3)] dark:drop-shadow-[0_0_35px_rgba(225,29,46,0.6)] select-none will-change-transform leading-[1.15] pt-1 sm:pt-2"
-          >
-            {initialGreeting}
-          </p>
-        </div>
-
-        {/* Catchphrase Homage: "BABY, I'M A MONSTER -> DEVELOPER" */}
-        <div className={`mt-2.5 flex items-center justify-center font-mono text-[11px] sm:text-sm md:text-base select-none max-w-full px-1 ${options.isDrip ? 'drip-collapse' : ''}`}>
-          {/* Opening Quote */}
-          <span className="text-[#E11D2E] font-bold text-sm sm:text-base select-none">"</span>
-
-          {/* Intro Text */}
-          <span className="tracking-wider sm:tracking-widest uppercase font-bold text-[#09090B] dark:text-white ml-0.5 sm:ml-1">
-            BABY, I'M A
-          </span>
-
-          {/* MONSTER word: starts white, dims to gray with GSAP */}
-          <span className="relative inline-flex items-center px-1 font-bold uppercase tracking-wider sm:tracking-widest">
-            <span className="welcome-monster text-[#09090B] dark:text-white transition-colors duration-300">
-              MONSTER
-            </span>
-            {/* Animated Red Strikethrough Line (GSAP drawn laser) */}
-            <span
-              className="welcome-laser absolute left-0 h-[2px] sm:h-[2.5px] bg-[#E11D2E] rounded-full shadow-[0_0_8px_rgba(225,29,46,0.9)]"
-              style={{ top: '50%', transform: 'translateY(-50%)' }}
-              aria-hidden="true"
-            />
-          </span>
-
-          {/* Smoothly expanding DEVELOPER Word */}
-          <span className="welcome-dev-word inline-flex items-center overflow-hidden py-3 -my-3 pr-3 -mr-3 will-change-transform">
-            <span className="pl-0.5 sm:pl-1.5 tracking-wider sm:tracking-widest uppercase font-extrabold text-[#E11D2E] whitespace-nowrap [text-shadow:0_0_5px_rgba(225,29,46,0.75),0_0_12px_rgba(225,29,46,0.45)]">
-              DEVELOPER
-            </span>
-          </span>
-
-          {/* Closing Quote */}
-          <span className="text-[#E11D2E] font-bold text-sm sm:text-base select-none">"</span>
-        </div>
-
-        {/* 7-Member Pulsing Equalizer Bars (Homage to 7 Members) */}
-        <div className={`flex items-center justify-center gap-1.5 h-6 my-4 ${options.isDrip ? 'drip-collapse' : ''}`} title="7 Members Equalizer">
-          {[45, 80, 100, 65, 90, 55, 85].map((height, i) => (
-            <span
-              key={`${panelId}-eq-${i}`}
-              className="w-1 bg-gradient-to-t from-[#E11D2E] to-[#FF4D5E] rounded-full animate-pulse shadow-[0_0_6px_rgba(225,29,46,0.4)] dark:shadow-[0_0_8px_rgba(225,29,46,0.9)]"
-              style={{
-                height: `${height}%`,
-                animationDuration: `${0.6 + (i % 4) * 0.18}s`,
-                animationDelay: `${i * 0.08}s`,
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Portfolio Title: Juan Sterling — Personal Portfolio */}
-        <div className={`flex flex-col items-center justify-center text-center ${options.isDrip ? 'drip-collapse' : ''}`}>
-          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-[#09090B] dark:text-white leading-tight drop-shadow-sm">
-            Juan Sterling
-          </h2>
-          <div className="flex items-center justify-center gap-2 mt-1 select-none">
-            <span className="h-[1.5px] w-5 sm:w-7 bg-gradient-to-r from-transparent to-[#E11D2E]" aria-hidden="true" />
-            <p className="font-mono text-xs sm:text-sm tracking-[0.22em] uppercase font-bold text-[#E11D2E]">
-              Personal Portfolio
-            </p>
-            <span className="h-[1.5px] w-5 sm:w-7 bg-gradient-to-l from-transparent to-[#E11D2E]" aria-hidden="true" />
-          </div>
-        </div>
-
-        {/* Laser Loading Bar (Batter Up Theme) */}
-        <div className={`mt-8 w-full max-w-sm sm:max-w-md space-y-2.5 ${options.isDrip ? 'drip-collapse' : ''}`}>
-          <div className="w-full h-2 sm:h-2.5 bg-[#E4E4E7] dark:bg-[#1F1F23] rounded-full overflow-hidden relative p-[1px] border border-[#E4E4E7] dark:border-[#2A2A2A]">
-            <div className="welcome-progress-bar h-full rounded-full bg-gradient-to-r from-[#E11D2E] via-[#FF3B4D] to-[#FF4D5E] shadow-[0_0_12px_rgba(225,29,46,0.6)] dark:shadow-[0_0_16px_rgba(225,29,46,0.95)] will-change-transform" />
-          </div>
-
-          <div className="flex items-center justify-between text-xs font-mono text-[#71717A] dark:text-[#A1A1AA]">
-            <span className="tracking-wider font-medium">BATTER UP // LOADING</span>
-            <span className="welcome-progress-text text-[#09090B] dark:text-white font-bold">0%</span>
-          </div>
-        </div>
-      </div>
+      {!options.chromeOnly && renderCenterStage(panelId, options)}
 
       {/* 4. Bottom Footer: Baemon Swagger */}
       <div className={`relative z-10 w-full flex items-center justify-between text-[11px] font-mono text-zinc-600 dark:text-zinc-300 font-medium ${options.isDrip ? 'drip-collapse' : ''}`}>
@@ -849,7 +861,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
             className="absolute inset-0 bg-[#FAFAFA] dark:bg-[#0f1117] overflow-hidden will-change-transform"
             style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 65.2%, 0% 35.2%)' }}
           >
-            {renderPanelContent('top')}
+            {renderPanelContent('top', { chromeOnly: true })}
           </div>
 
           {/* Lower-Right Sliced Panel */}
@@ -859,7 +871,12 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
             className="absolute inset-0 bg-[#FAFAFA] dark:bg-[#0f1117] overflow-hidden will-change-transform"
             style={{ clipPath: 'polygon(0% 34.8%, 100% 64.8%, 100% 100%, 0% 100%)' }}
           >
-            {renderPanelContent('bottom')}
+            {renderPanelContent('bottom', { chromeOnly: true })}
+          </div>
+
+          {/* Single Center Stage Layer (fades out before panels split, avoiding 2x duplicate DOM/GPU work) */}
+          <div className="absolute inset-0 z-20 flex items-center justify-center p-4 sm:p-12 pointer-events-none select-none">
+            {renderCenterStage('sheesh')}
           </div>
 
           {/* Grand BABYMONSTER -> O Transformation Stage (z-45, dead center) */}
@@ -936,7 +953,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
             </span>
           </div>
 
-          {/* 3-Claw Laser Slash SVG (GPU-Accelerated CSS Filters) */}
+          {/* 3-Claw Laser Slash SVG (Layered strokes instead of runtime SVG drop-shadow filters) */}
           <svg
             ref={slashSvgRef}
             viewBox="0 0 1000 1000"
@@ -953,13 +970,29 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
             </defs>
 
             <path
+              d="M -50 250 L 1050 580"
+              stroke="#E11D2E"
+              strokeWidth="12"
+              strokeLinecap="round"
+              className="welcome-slash-path"
+              opacity="0.24"
+            />
+            <path
               ref={clawTopRef}
               d="M -50 250 L 1050 580"
               stroke="#E11D2E"
               strokeWidth="3.5"
               strokeLinecap="round"
-              className="filter drop-shadow-[0_0_8px_rgba(225,29,46,0.85)]"
+              className="welcome-slash-path"
               opacity="0.85"
+            />
+            <path
+              d="M -100 320 L 1100 680"
+              stroke="#FF4D5E"
+              strokeWidth="18"
+              strokeLinecap="round"
+              className="welcome-slash-path"
+              opacity="0.26"
             />
             <path
               ref={slashMainRef}
@@ -967,7 +1000,15 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
               stroke="url(#laser-core-grad)"
               strokeWidth="6"
               strokeLinecap="round"
-              className="filter drop-shadow-[0_0_12px_rgba(255,77,94,0.9)]"
+              className="welcome-slash-path"
+            />
+            <path
+              d="M -50 420 L 1050 750"
+              stroke="#E11D2E"
+              strokeWidth="12"
+              strokeLinecap="round"
+              className="welcome-slash-path"
+              opacity="0.24"
             />
             <path
               ref={clawBottomRef}
@@ -975,7 +1016,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
               stroke="#E11D2E"
               strokeWidth="3.5"
               strokeLinecap="round"
-              className="filter drop-shadow-[0_0_8px_rgba(225,29,46,0.85)]"
+              className="welcome-slash-path"
               opacity="0.85"
             />
           </svg>
@@ -986,7 +1027,7 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-55 pointer-events-none select-none text-center opacity-0 will-change-transform"
             aria-hidden="true"
           >
-            <span className="font-display text-5xl sm:text-7xl md:text-8xl font-black italic tracking-widest text-white drop-shadow-[0_0_25px_rgba(225,29,46,0.9)]">
+            <span className="font-display text-5xl sm:text-7xl md:text-8xl font-black italic tracking-widest text-white [text-shadow:0_0_25px_rgba(225,29,46,0.9)]">
               SHEESH!
             </span>
           </div>
@@ -1130,10 +1171,10 @@ export default function WelcomeScreen({ exitMode = 'sheesh', onStartExit, onComp
         aria-hidden="true"
       />
 
-      {/* Global Impact Center Flare */}
+      {/* Global Impact Center Flare (Radial gradient, zero runtime blur filter) */}
       <div
         ref={flareRef}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 sm:w-96 h-64 sm:h-96 bg-[#E11D2E]/25 rounded-full blur-[50px] sm:blur-[80px] opacity-0 pointer-events-none z-58 will-change-transform"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[24rem] sm:w-[36rem] h-[24rem] sm:h-[36rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(225,29,46,0.32)_0%,rgba(225,29,46,0.12)_45%,transparent_72%)] opacity-0 pointer-events-none z-58 will-change-transform"
         aria-hidden="true"
       />
     </aside>

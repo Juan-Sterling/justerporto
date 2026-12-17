@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, Suspense, lazy } from 'react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import SectionTitle from '../components/SectionTitle';
 import AnimatedSection from '../components/AnimatedSection';
 import { portfolioData } from '../data/portfolioData';
@@ -24,8 +23,8 @@ export default function About({ readyToWarm = true }) {
   const badgeSlotRef = useRef(null);
   const [shouldLoadBadge, setShouldLoadBadge] = useState(false);
 
-  // Pre-warm ThreePassBadge quietly only after WelcomeScreen + Hero entrance settle,
-  // or immediately when the About badge slot enters the viewport.
+  // Quietly prefetch ThreePassBadge chunk after WelcomeScreen + Hero settle,
+  // and mount the WebGL canvas only when the About badge slot nears the viewport.
   useEffect(() => {
     if (shouldLoadBadge) return;
 
@@ -33,14 +32,14 @@ export default function About({ readyToWarm = true }) {
     let warmTimer = null;
     if (readyToWarm) {
       warmTimer = window.setTimeout(() => {
-        loadThreePassBadge().then(() => {
-          if (typeof window.requestIdleCallback === 'function') {
-            idleId = window.requestIdleCallback(() => setShouldLoadBadge(true), { timeout: 1200 });
-          } else {
-            setShouldLoadBadge(true);
-          }
-        });
-      }, 400);
+        if (typeof window.requestIdleCallback === 'function') {
+          idleId = window.requestIdleCallback(() => {
+            loadThreePassBadge();
+          }, { timeout: 1500 });
+        } else {
+          loadThreePassBadge();
+        }
+      }, 600);
     }
 
     const el = badgeSlotRef.current;
@@ -53,7 +52,7 @@ export default function About({ readyToWarm = true }) {
             observer?.disconnect();
           }
         },
-        { rootMargin: '60px 0px' }
+        { rootMargin: '420px 0px' }
       );
       observer.observe(el);
     }
@@ -72,14 +71,6 @@ export default function About({ readyToWarm = true }) {
     const preloadImg = new Image();
     preloadImg.src = isDark ? passDetails.photoLight : passDetails.photo;
   }, [shouldLoadBadge, isDark, passDetails?.photo, passDetails?.photoLight]);
-
-  useEffect(() => {
-    if (!shouldLoadBadge) return;
-    const rafId = window.requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
-    });
-    return () => window.cancelAnimationFrame(rafId);
-  }, [shouldLoadBadge]);
 
   if (!about) return null;
 
