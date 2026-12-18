@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useScroll, useTransform, useReducedMotion } from 'motion/react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   Award,
   ExternalLink,
@@ -13,6 +14,8 @@ import { portfolioData } from '../../data/portfolioData';
 import TechBadge from '../TechBadge';
 import { useInView } from '../../hooks/useInView';
 import { optimizeCloudinaryUrl } from '../../utils/cloudinary';
+
+gsap.registerPlugin(ScrollTrigger);
 
 function getIssuerIcon(category = '') {
   if (category.toLowerCase().includes('academic') || category.toLowerCase().includes('dean')) {
@@ -29,20 +32,10 @@ function StackingCertificateCard({
   cert,
   index,
   total,
-  progress,
-  range,
-  targetScale,
-  shouldReduceMotion,
+  cardRef,
+  dimRef,
   onOpenPreview,
 }) {
-  const isLast = index === total - 1;
-  const scale = useTransform(progress, range, [1, shouldReduceMotion ? 1 : targetScale]);
-  const dimOpacity = useTransform(
-    progress,
-    range,
-    [0, shouldReduceMotion || isLast ? 0 : Math.min(0.65, (total - 1 - index) * 0.18)]
-  );
-
   const hasImage = Boolean(cert.image && cert.image.trim() !== '');
   const cardNumber = formatIndex(index + 1);
   const totalLabel = formatIndex(total);
@@ -53,14 +46,14 @@ function StackingCertificateCard({
         '--stack-index': index,
         zIndex: index + 1,
       }}
-      className="sticky top-[calc(76px+var(--stack-index)*12px)] sm:top-[calc(86px+var(--stack-index)*16px)] lg:top-[calc(92px+var(--stack-index)*22px)]"
+      className="sticky top-[calc(74px+var(--stack-index)*10px)] sm:top-[calc(82px+var(--stack-index)*14px)] lg:top-[calc(88px+var(--stack-index)*18px)]"
     >
-      <motion.article
+      <article
+        ref={cardRef}
         style={{
-          scale,
           transformOrigin: 'top center',
         }}
-        className="relative rounded-2xl bg-white dark:bg-[#141416] border border-[#E4E4E7] dark:border-[#27272A] shadow-lg shadow-black/5 dark:shadow-black/45 overflow-hidden will-change-transform transition-colors duration-200 min-h-[460px] sm:min-h-[480px] lg:min-h-[380px] flex flex-col"
+        className="relative rounded-2xl bg-white dark:bg-[#141416] border border-[#E4E4E7] dark:border-[#27272A] shadow-lg shadow-black/5 dark:shadow-black/45 overflow-hidden will-change-transform transition-colors duration-200 min-h-[440px] sm:min-h-[460px] lg:min-h-0 lg:h-[390px] flex flex-col"
       >
         {/* Subtle top accent bar */}
         <div className="h-[2px] w-full bg-gradient-to-r from-[#E11D2E] via-[#E11D2E]/40 to-transparent" />
@@ -222,12 +215,12 @@ function StackingCertificateCard({
         </div>
 
         {/* Adaptive Dimming Overlay as Subsequent Cards Stack Above */}
-        <motion.div
+        <div
+          ref={dimRef}
           aria-hidden="true"
-          style={{ opacity: dimOpacity }}
-          className="pointer-events-none absolute inset-0 bg-[#09090B]/[0.07] dark:bg-black/45"
+          className="pointer-events-none absolute inset-0 bg-[#09090B]/[0.07] dark:bg-black/45 opacity-0"
         />
-      </motion.article>
+      </article>
     </div>
   );
 }
@@ -238,14 +231,65 @@ export default function CertificatesSection() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const stackContainerRef = useRef(null);
-  const shouldReduceMotion = useReducedMotion();
+  const cardRefs = useRef([]);
+  const dimRefs = useRef([]);
 
   const [headerRef, isHeaderInView] = useInView({ threshold: 0.12, triggerOnce: false });
 
-  const { scrollYProgress } = useScroll({
-    target: stackContainerRef,
-    offset: ['start 92px', 'end 70%'],
-  });
+  // Synchronize stacking scale & dimming via GSAP ScrollTrigger so upstream pin spacers
+  // and SkillBentoGrid/Experience height changes always stay 100% aligned.
+  useLayoutEffect(() => {
+    const container = stackContainerRef.current;
+    const total = certificates.length;
+    if (!container || total <= 1) return undefined;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return undefined;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          id: 'certificates-stack',
+          trigger: container,
+          start: 'top 100px',
+          end: 'bottom 85%',
+          scrub: true,
+          invalidateOnRefresh: true,
+          refreshPriority: 0,
+        },
+      });
+
+      for (let i = 0; i < total - 1; i += 1) {
+        const cardEl = cardRefs.current[i];
+        const dimEl = dimRefs.current[i];
+        const start = i / total;
+        const duration = 1 - start;
+        const targetScale = 1 - (total - 1 - i) * 0.024;
+        const targetDim = Math.min(0.65, (total - 1 - i) * 0.18);
+
+        if (cardEl) {
+          tl.fromTo(
+            cardEl,
+            { scale: 1 },
+            { scale: targetScale, ease: 'none', duration, force3D: true },
+            start
+          );
+        }
+        if (dimEl) {
+          tl.fromTo(
+            dimEl,
+            { opacity: 0 },
+            { opacity: targetDim, ease: 'none', duration },
+            start
+          );
+        }
+      }
+    }, container);
+
+    return () => ctx.revert();
+  }, [certificates.length]);
 
   const handleOpenPreview = (cert) => {
     setPreviewCert(cert);
@@ -309,28 +353,23 @@ export default function CertificatesSection() {
       {certificates.length > 0 && (
         <div
           ref={stackContainerRef}
-          className="relative flex flex-col gap-7 sm:gap-10 lg:gap-12 pb-8 sm:pb-12 lg:pb-16"
+          className="relative flex flex-col gap-7 sm:gap-10 lg:gap-12 pb-20 sm:pb-28 lg:pb-36"
         >
-          {certificates.map((cert, index) => {
-            const total = certificates.length;
-            const step = total > 1 ? 1 / total : 1;
-            const start = index * step;
-            const targetScale = total > 1 ? 1 - (total - 1 - index) * 0.024 : 1;
-
-            return (
-              <StackingCertificateCard
-                key={cert.id}
-                cert={cert}
-                index={index}
-                total={total}
-                progress={scrollYProgress}
-                range={[start, 1]}
-                targetScale={targetScale}
-                shouldReduceMotion={Boolean(shouldReduceMotion)}
-                onOpenPreview={handleOpenPreview}
-              />
-            );
-          })}
+          {certificates.map((cert, index) => (
+            <StackingCertificateCard
+              key={cert.id}
+              cert={cert}
+              index={index}
+              total={certificates.length}
+              cardRef={(el) => {
+                cardRefs.current[index] = el;
+              }}
+              dimRef={(el) => {
+                dimRefs.current[index] = el;
+              }}
+              onOpenPreview={handleOpenPreview}
+            />
+          ))}
         </div>
       )}
 
